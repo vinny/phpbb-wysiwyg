@@ -1,15 +1,21 @@
 name: Tests
 
+permissions:
+  contents: read
+  pull-requests: write
+
 on:
   push:
     branches:
       - main
       - master
+      - '1.0.0-RC*'
       - dev/*
   pull_request:
     branches:
       - main
       - master
+      - '1.0.0-RC*'
       - dev/*
 
 jobs:
@@ -19,7 +25,7 @@ jobs:
     with:
       EXTNAME: vinny/wysiwyg
       RUN_COMPOSER_INSTALL: '1'
-      EPV: '0'
+      EPV: '1'
       RUN_FUNCTIONAL_TESTS: '0'
 
   frontend-lint:
@@ -40,4 +46,3 @@ jobs:
 
       - name: Run JS & CSS Linters
         run: npm run lint
-
