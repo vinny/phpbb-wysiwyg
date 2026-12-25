@@ -306,18 +306,6 @@ class main_listener implements EventSubscriberInterface
 			return;
 		}
 
-		// Only assign editor vars on ACP modules that actually render posting buttons
-		$module_id = $this->request->variable('i', '');
-		if ($module_id !== '')
-		{
-			$allowed_modules = ['acp_forums', 'acp_groups', 'acp_users', 'acp_ranks', 'acp_bbcodes', 'acp_board', 'forums', 'groups', 'users'];
-			$short_id = strtolower(ltrim(strrchr($module_id, '\\') ?: $module_id, '\\'));
-			if (!in_array($short_id, $allowed_modules, true))
-			{
-				return;
-			}
-		}
-
 		$this->template->assign_vars($this->get_wysiwyg_template_vars());
 	}
 
