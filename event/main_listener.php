@@ -31,6 +31,15 @@ class main_listener implements EventSubscriberInterface
 	/** @var \phpbb\controller\helper */
 	protected $helper;
 
+	/** @var \phpbb\language\language|null */
+	protected $language;
+
+	/** @var \phpbb\auth\auth|null */
+	protected $auth;
+
+	/** @var bool */
+	protected $lang_loaded = false;
+
 	/**
 	* Constructor
 	*
@@ -40,8 +49,10 @@ class main_listener implements EventSubscriberInterface
 	* @param \phpbb\user $user
 	* @param \phpbb\template\template $template
 	* @param \phpbb\controller\helper $helper
+	* @param \phpbb\language\language|null $language
+	* @param \phpbb\auth\auth|null $auth
 	*/
-	public function __construct($request, $converter, $config, $user, $template, $helper)
+	public function __construct($request, $converter, $config, $user, $template, $helper, $language = null, $auth = null)
 	{
 		$this->request = $request;
 		$this->converter = $converter;
@@ -49,6 +60,46 @@ class main_listener implements EventSubscriberInterface
 		$this->user = $user;
 		$this->template = $template;
 		$this->helper = $helper;
+		$this->language = $language;
+		$this->auth = $auth;
+	}
+
+	/**
+	* Load extension common language file once on demand
+	*
+	* @return void
+	*/
+	protected function load_common_lang()
+	{
+		if ($this->lang_loaded)
+		{
+			return;
+		}
+		$this->lang_loaded = true;
+
+		if ($this->language !== null)
+		{
+			$this->language->add_lang('common', 'vinny/wysiwyg');
+		}
+		else if (method_exists($this->user, 'add_lang_ext'))
+		{
+			$this->user->add_lang_ext('vinny/wysiwyg', 'common');
+		}
+	}
+
+	/**
+	* Resolve a language key via phpbb language service when available
+	*
+	* @param string $key
+	* @return string
+	*/
+	protected function lang($key)
+	{
+		if ($this->language !== null)
+		{
+			return $this->language->lang($key);
+		}
+		return $this->user->lang($key);
 	}
 
 	/**
@@ -57,8 +108,6 @@ class main_listener implements EventSubscriberInterface
 	public static function getSubscribedEvents()
 	{
 		return [
-			'core.user_setup'						=> 'on_user_setup',
-			'core.text_formatter_s9e_parse_before'	=> 'on_s9e_parse_before',
 			'core.posting_modify_template_vars'		=> 'on_posting_modify_template_vars',
 			'core.viewtopic_modify_page_title'		=> 'on_viewtopic_modify_page_title',
 			'core.ucp_pm_compose_template'			=> 'on_ucp_pm_compose_template',
@@ -68,33 +117,6 @@ class main_listener implements EventSubscriberInterface
 			'core.ucp_prefs_post_update_data'		=> 'on_ucp_prefs_post_update_data',
 			'core.user_add_modify_data'				=> 'on_user_add_modify_data',
 		];
-	}
-
-	/**
-	* Intercept text parsing and convert HTML to BBCode if WYSIWYG was used
-	*
-	* @param \phpbb\event\data $event
-	* @return void
-	*/
-	public function on_s9e_parse_before($event)
-	{
-		if (empty($this->config['wysiwyg_enabled']))
-		{
-			return;
-		}
-
-		// When using the v2 pipeline, the client already exported pure BBCode before form submission
-		if ($this->request->variable('wysiwyg_version', 0) >= 2)
-		{
-			return;
-		}
-
-		// Legacy v1 backward-compatibility fallback
-		if ($this->request->variable('wysiwyg_used', 0))
-		{
-			$html = html_entity_decode($event['text'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-			$event['text'] = $this->converter->toBBCode($html);
-		}
 	}
 
 	/**
@@ -134,6 +156,22 @@ class main_listener implements EventSubscriberInterface
 			return;
 		}
 
+		// Skip loading editor assets/data when Quick Reply is disabled globally
+		if (isset($this->config['allow_quick_reply']) && empty($this->config['allow_quick_reply']))
+		{
+			return;
+		}
+
+		// Skip when user cannot reply in the current forum (when forum/auth context is available)
+		if ($this->auth !== null && isset($event['topic_data']['forum_id']))
+		{
+			$forum_id = (int) $event['topic_data']['forum_id'];
+			if (!$this->auth->acl_get('f_reply', $forum_id))
+			{
+				return;
+			}
+		}
+
 		if ($this->is_user_wysiwyg_enabled())
 		{
 			$this->template->assign_vars($this->get_wysiwyg_template_vars());
@@ -157,6 +195,8 @@ class main_listener implements EventSubscriberInterface
 		{
 			$template_ary = $event['template_ary'];
 			$message = isset($template_ary['MESSAGE']) ? $template_ary['MESSAGE'] : '';
+			// phpBB escapes PM MESSAGE for textarea display; decode once before s9e parsing
+			$message = htmlspecialchars_decode($message, ENT_COMPAT);
 
 			$html_content = $this->converter->toHtml($message);
 
@@ -240,10 +280,12 @@ class main_listener implements EventSubscriberInterface
 			'WYSIWYG_OPAQUE_DBLCLICK_HINT', 'WYSIWYG_EXPORT_ERROR'
 		];
 
+		$this->load_common_lang();
+
 		$translations = [];
 		foreach ($lang_keys as $key)
 		{
-			$translations[$key] = $this->user->lang($key);
+			$translations[$key] = $this->lang($key);
 		}
 
 		return json_encode($translations);
@@ -305,6 +347,18 @@ class main_listener implements EventSubscriberInterface
 			return;
 		}
 
+		// Only assign editor vars on ACP modules that actually render posting buttons
+		$module_id = $this->request->variable('i', '');
+		if ($module_id !== '')
+		{
+			$allowed_modules = ['acp_forums', 'acp_groups', 'acp_users', 'acp_ranks', 'acp_bbcodes', 'acp_board', 'forums', 'groups', 'users'];
+			$short_id = strtolower(ltrim(strrchr($module_id, '\\') ?: $module_id, '\\'));
+			if (!in_array($short_id, $allowed_modules, true))
+			{
+				return;
+			}
+		}
+
 		$this->template->assign_vars($this->get_wysiwyg_template_vars());
 	}
 
@@ -320,6 +374,8 @@ class main_listener implements EventSubscriberInterface
 		{
 			return;
 		}
+
+		$this->load_common_lang();
 
 		$user_wysiwyg_enabled = isset($this->user->data['user_wysiwyg_enabled']) ? $this->user->data['user_wysiwyg_enabled'] : $this->config['wysiwyg_default_enabled'];
 
@@ -363,10 +419,5 @@ class main_listener implements EventSubscriberInterface
 			$user_row['user_wysiwyg_enabled'] = (int) $this->config['wysiwyg_default_enabled'];
 			$event['user_row'] = $user_row;
 		}
-	}
-
-	public function on_user_setup($event)
-	{
-		$this->user->add_lang_ext('vinny/wysiwyg', 'common');
 	}
 }

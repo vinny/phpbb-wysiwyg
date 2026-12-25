@@ -50,5 +50,7 @@ services:
             - '@user'
             - '@template'
             - '@controller.helper'
+            - '@language'
+            - '@auth'
         tags:
             - { name: event.listener }
