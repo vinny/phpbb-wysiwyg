@@ -174,7 +174,7 @@ class converter
 
 		// Wrap in a div to ensure a single root element and parse UTF-8 correctly
 		$html = '<div>' . $html . '</div>';
-		$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+		$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
 
 		libxml_clear_errors();
 
@@ -400,24 +400,6 @@ class converter
 						$this->convertNodes($child, $html_dom, $el);
 						break;
 
-					case 'ALIGN':
-						$align = $child->getAttribute('align');
-						if (!$align && $child->hasAttribute('val'))
-						{
-							$align = $child->getAttribute('val');
-						}
-						if (!$align)
-						{
-							$align = 'center';
-						}
-						$el = $html_dom->createElement('div');
-						$el->setAttribute('style', 'text-align: ' . $align . ';');
-						$el->setAttribute('data-bbcode', 'align');
-						$el->setAttribute('data-bbcode-val', $align);
-						$parent->appendChild($el);
-						$this->convertNodes($child, $html_dom, $el);
-						break;
-
 					case 'URL':
 						$url = $child->getAttribute('url');
 						$el = $html_dom->createElement('a');
@@ -513,7 +495,6 @@ class converter
 						$p->appendChild($html_dom->createTextNode($code_label . ': '));
 						$a = $html_dom->createElement('a', $select_all_label);
 						$a->setAttribute('href', '#');
-						$a->setAttribute('onclick', 'selectCode(this); return false;');
 						$p->appendChild($a);
 						$codebox->appendChild($p);
 
@@ -681,6 +662,13 @@ class converter
 						$this->convertNodes($child, $html_dom, $el);
 						break;
 
+					case 'HIGHLIGHT':
+						$el = $html_dom->createElement('mark');
+						$el->setAttribute('data-bbcode', 'highlight');
+						$parent->appendChild($el);
+						$this->convertNodes($child, $html_dom, $el);
+						break;
+
 					case 'SUP':
 					case 'SUB':
 						$tag = strtolower($tag_name);
@@ -688,12 +676,6 @@ class converter
 						$el->setAttribute('data-bbcode', $tag);
 						$parent->appendChild($el);
 						$this->convertNodes($child, $html_dom, $el);
-						break;
-
-					case 'br':
-					case 'BR':
-						$el = $html_dom->createElement('br');
-						$parent->appendChild($el);
 						break;
 
 					default:
@@ -922,6 +904,23 @@ class converter
 	}
 
 	/**
+	* Quote and escape a BBCode attribute value safely
+	*
+	* @param string $value
+	* @return string
+	*/
+	protected function quoteBBCodeAttr($value)
+	{
+		$str = (string) $value;
+		if (preg_match('/[\s\]="\\\\]/', $str))
+		{
+			$escaped = str_replace(['\\', '"'], ['\\\\', '\\"'], $str);
+			return '"' . $escaped . '"';
+		}
+		return $str;
+	}
+
+	/**
 	* Convert HTML nodes back to BBCode string
 	*
 	* @param \DOMNode $node
@@ -982,19 +981,20 @@ class converter
 								}
 								else if ($name_lower === $tag)
 								{
-									$formatted = (preg_match('/[\s\]="]/', (string) $value)) ? '"' . str_replace('"', '\\"', (string) $value) . '"' : $value;
+									$formatted = $this->quoteBBCodeAttr($value);
 									$attr_str = '=' . $formatted . $attr_str;
 								}
 								else
 								{
-									$attr_str .= ' ' . $name . '="' . str_replace('"', '\\"', (string) $value) . '"';
+									$escaped = str_replace(['\\', '"'], ['\\\\', '\\"'], (string) $value);
+									$attr_str .= ' ' . $name . '="' . $escaped . '"';
 								}
 							}
 						}
 					}
 					else if ($val !== '')
 					{
-						$formatted = (preg_match('/[\s\]="]/', (string) $val)) ? '"' . str_replace('"', '\\"', (string) $val) . '"' : $val;
+						$formatted = $this->quoteBBCodeAttr($val);
 						$attr_str = '=' . $formatted;
 					}
 
@@ -1057,20 +1057,20 @@ class converter
 
 					case 'blockquote':
 						$author = $child->getAttribute('data-author');
-						$author_attr = $author ? '="' . $author . '"' : '';
+						$author_attr = $author !== '' ? '="' . str_replace(['\\', '"'], ['\\\\', '\\"'], $author) . '"' : '';
 
 						$extra_attrs = '';
 						if ($child->hasAttribute('data-post-id'))
 						{
-							$extra_attrs .= ' post_id=' . $child->getAttribute('data-post-id');
+							$extra_attrs .= ' post_id=' . (int) $child->getAttribute('data-post-id');
 						}
 						if ($child->hasAttribute('data-time'))
 						{
-							$extra_attrs .= ' time=' . $child->getAttribute('data-time');
+							$extra_attrs .= ' time=' . (int) $child->getAttribute('data-time');
 						}
 						if ($child->hasAttribute('data-user-id'))
 						{
-							$extra_attrs .= ' user_id=' . $child->getAttribute('data-user-id');
+							$extra_attrs .= ' user_id=' . (int) $child->getAttribute('data-user-id');
 						}
 
 						$clone = $child->cloneNode(true);
@@ -1145,9 +1145,13 @@ class converter
 						break;
 
 					case 'a':
-						$href = $child->getAttribute('href');
+						$href = trim($child->getAttribute('href'));
 						$content = $this->htmlNodeToBBCode($child);
-						if ($href === $content)
+						if ($href === '' || preg_match('/^(?:javascript|vbscript|data):/i', $href) || strpos($href, ']') !== false)
+						{
+							$bbcode .= $content;
+						}
+						else if ($href === $content)
 						{
 							$bbcode .= '[url]' . $href . '[/url]';
 						}
@@ -1226,40 +1230,9 @@ class converter
 						$bbcode .= $inner;
 						break;
 
-					case 'details':
-						if ($child->getAttribute('data-bbcode') === 'spoiler')
-						{
-							$inner_bbcode = '';
-							foreach ($child->childNodes as $sub_child)
-							{
-								if ($sub_child->nodeType === XML_ELEMENT_NODE && strtolower($sub_child->nodeName) === 'summary')
-								{
-									continue;
-								}
-								$inner_bbcode .= $this->htmlNodeToBBCode($sub_child);
-							}
-							$bbcode .= '[spoiler]' . $inner_bbcode . '[/spoiler]';
-						}
-						else
-						{
-							$bbcode .= $this->htmlNodeToBBCode($child);
-						}
-						break;
-
 					case 'div':
 						$style = $child->getAttribute('style');
-						$inner = '';
-						if ($child->getAttribute('data-bbcode') === 'attachment')
-						{
-							$id = $child->getAttribute('data-bbcode-val');
-							$filename = $child->getAttribute('data-filename') ?: $child->textContent;
-							if (strpos($filename, '📎 ') === 0)
-							{
-								$filename = substr($filename, 4);
-							}
-							$inner = '[attachment=' . $id . ']' . $filename . '[/attachment]';
-						}
-						else if ($child->getAttribute('class') === 'codebox')
+						if ($child->getAttribute('class') === 'codebox')
 						{
 							$code_el = $child->getElementsByTagName('code')->item(0);
 							if ($code_el)
@@ -1305,6 +1278,10 @@ class converter
 						}
 						break;
 
+					case 'mark':
+						$bbcode .= '[highlight]' . $this->htmlNodeToBBCode($child) . '[/highlight]';
+						break;
+
 					case 'sup':
 					case 'sub':
 						$tag = strtolower($tag_name);
@@ -1319,6 +1296,7 @@ class converter
 						$bbcode .= '[tr]' . $this->htmlNodeToBBCode($child) . '[/tr]';
 						break;
 
+					case 'th':
 					case 'td':
 						$bbcode .= '[td]' . $this->htmlNodeToBBCode($child) . '[/td]';
 						break;
