@@ -60,7 +60,7 @@ services:
             - '@config'
             - '@user'
             - '@template'
-            - '@controller.helper'
+            - '@routing.helper'
             - '@language'
             - '@auth'
         tags:
