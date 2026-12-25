@@ -37,9 +37,6 @@ class main_listener implements EventSubscriberInterface
 	/** @var \phpbb\auth\auth|null */
 	protected $auth;
 
-	/** @var bool */
-	protected $lang_loaded = false;
-
 	/**
 	* Constructor
 	*
@@ -48,11 +45,11 @@ class main_listener implements EventSubscriberInterface
 	* @param \phpbb\config\config $config
 	* @param \phpbb\user $user
 	* @param \phpbb\template\template $template
-	* @param \phpbb\controller\helper $helper
-	* @param \phpbb\language\language|null $language
+	* @param \phpbb\routing\helper $helper
+	* @param \phpbb\language\language $language
 	* @param \phpbb\auth\auth|null $auth
 	*/
-	public function __construct($request, $converter, $config, $user, $template, $helper, $language = null, $auth = null)
+	public function __construct($request, $converter, $config, $user, $template, $helper, $language, $auth = null)
 	{
 		$this->request = $request;
 		$this->converter = $converter;
@@ -62,44 +59,6 @@ class main_listener implements EventSubscriberInterface
 		$this->helper = $helper;
 		$this->language = $language;
 		$this->auth = $auth;
-	}
-
-	/**
-	* Load extension common language file once on demand
-	*
-	* @return void
-	*/
-	protected function load_common_lang()
-	{
-		if ($this->lang_loaded)
-		{
-			return;
-		}
-		$this->lang_loaded = true;
-
-		if ($this->language !== null)
-		{
-			$this->language->add_lang('common', 'vinny/wysiwyg');
-		}
-		else if (method_exists($this->user, 'add_lang_ext'))
-		{
-			$this->user->add_lang_ext('vinny/wysiwyg', 'common');
-		}
-	}
-
-	/**
-	* Resolve a language key via phpbb language service when available
-	*
-	* @param string $key
-	* @return string
-	*/
-	protected function lang($key)
-	{
-		if ($this->language !== null)
-		{
-			return $this->language->lang($key);
-		}
-		return $this->user->lang($key);
 	}
 
 	/**
@@ -280,12 +239,12 @@ class main_listener implements EventSubscriberInterface
 			'WYSIWYG_OPAQUE_DBLCLICK_HINT', 'WYSIWYG_EXPORT_ERROR'
 		];
 
-		$this->load_common_lang();
+		$this->language->add_lang('common', 'vinny/wysiwyg');
 
 		$translations = [];
 		foreach ($lang_keys as $key)
 		{
-			$translations[$key] = $this->lang($key);
+			$translations[$key] = $this->language->lang($key);
 		}
 
 		return json_encode($translations);
@@ -375,7 +334,7 @@ class main_listener implements EventSubscriberInterface
 			return;
 		}
 
-		$this->load_common_lang();
+		$this->language->add_lang('common', 'vinny/wysiwyg');
 
 		$user_wysiwyg_enabled = isset($this->user->data['user_wysiwyg_enabled']) ? $this->user->data['user_wysiwyg_enabled'] : $this->config['wysiwyg_default_enabled'];
 
