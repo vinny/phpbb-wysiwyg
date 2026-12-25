@@ -61,6 +61,19 @@ class DummyAuth
 	}
 }
 
+class DummyLanguage
+{
+	public $loaded_langs = [];
+	public function add_lang($lang_set, $ext = '')
+	{
+		$this->loaded_langs[] = [$ext, $lang_set];
+	}
+	public function lang($key)
+	{
+		return $key;
+	}
+}
+
 class DummyHelper
 {
 	public function route($route, $params = [])
@@ -78,6 +91,7 @@ class main_listener_test extends \phpbb_test_case
 	protected $user;
 	protected $template;
 	protected $helper;
+	protected $language;
 	protected $original_user;
 
 	public function setUp(): void
@@ -100,6 +114,7 @@ class main_listener_test extends \phpbb_test_case
 		$this->template = new DummyTemplate();
 
 		$this->helper = new DummyHelper();
+		$this->language = new DummyLanguage();
 
 		$this->listener = new \vinny\wysiwyg\event\main_listener(
 			$this->request,
@@ -107,7 +122,8 @@ class main_listener_test extends \phpbb_test_case
 			$this->config,
 			$this->user,
 			$this->template,
-			$this->helper
+			$this->helper,
+			$this->language
 		);
 	}
 
@@ -141,8 +157,8 @@ class main_listener_test extends \phpbb_test_case
 
 		$this->assertArrayHasKey('S_WYSIWYG_ENABLED', $this->template->vars);
 		$this->assertTrue($this->template->vars['S_WYSIWYG_ENABLED']);
-		$this->assertCount(1, $this->user->loaded_langs);
-		$this->assertEquals(['vinny/wysiwyg', 'common'], $this->user->loaded_langs[0]);
+		$this->assertCount(1, $this->language->loaded_langs);
+		$this->assertEquals(['vinny/wysiwyg', 'common'], $this->language->loaded_langs[0]);
 	}
 
 	public function test_on_viewtopic_skips_when_quick_reply_disabled()
@@ -154,7 +170,8 @@ class main_listener_test extends \phpbb_test_case
 			$this->config,
 			$this->user,
 			$this->template,
-			$this->helper
+			$this->helper,
+			$this->language
 		);
 		$listener->on_viewtopic_modify_page_title(new \phpbb\event\data([]));
 		$this->assertFalse(array_key_exists('S_WYSIWYG_ENABLED', $this->template->vars));
@@ -174,7 +191,8 @@ class main_listener_test extends \phpbb_test_case
 			$this->config,
 			$this->user,
 			$this->template,
-			$this->helper
+			$this->helper,
+			$this->language
 		);
 		$listener->on_ucp_pm_compose_template(new \phpbb\event\data([
 			'template_ary' => ['MESSAGE' => '[quote=&quot;Vinny&quot;]A &amp; B[/quote]'],
