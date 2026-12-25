@@ -54,15 +54,21 @@ class DummyDB
 
 class DummyLanguage
 {
+	protected $map = [
+		'WROTE' => 'wrote',
+		'CODE' => 'Code',
+		'SELECT_ALL_CODE' => 'Select all',
+		'WYSIWYG_SPOILER' => 'Spoiler',
+	];
+
+	public function is_set($key)
+	{
+		return isset($this->map[$key]);
+	}
+
 	public function lang($key)
 	{
-		$map = [
-			'WROTE' => 'wrote',
-			'CODE' => 'Code',
-			'SELECT_ALL_CODE' => 'Select all',
-			'WYSIWYG_SPOILER' => 'Spoiler',
-		];
-		return isset($map[$key]) ? $map[$key] : $key;
+		return isset($this->map[$key]) ? $this->map[$key] : $key;
 	}
 }
 
@@ -152,6 +158,19 @@ class converter_test extends \phpbb_test_case
 
 		// Test Horizontal Rules
 		$this->assertEquals('[hr]', $this->converter->toBBCode('<hr data-bbcode="hr" />'));
+
+		// Test Highlight (<mark>)
+		$this->assertEquals('[highlight]marked[/highlight]', $this->converter->toBBCode('<mark>marked</mark>'));
+
+		// Test Table Header (<th>)
+		$this->assertEquals('[table][tr][td]Head[/td][/tr][/table]', $this->converter->toBBCode('<table data-bbcode="table"><tr data-bbcode="tr"><th>Head</th></tr></table>'));
+
+		// Test Quote escaping and numeric casts
+		$this->assertEquals('[quote="A\\"B\\\\" post_id=42 time=1700000000 user_id=7]Hi[/quote]', $this->converter->toBBCode('<blockquote data-author="A&quot;B\\" data-post-id="42abc" data-time="1700000000" data-user-id="7"><cite>A</cite>Hi</blockquote>'));
+
+		// Test unsafe URL stripping
+		$this->assertEquals('click', $this->converter->toBBCode('<a href="javascript:alert(1)">click</a>'));
+		$this->assertEquals('bad', $this->converter->toBBCode('<a href="https://example.com/a]b">bad</a>'));
 	}
 
 	public function test_toBBCode_custom_bbcodes()
@@ -186,6 +205,19 @@ class converter_test extends \phpbb_test_case
 		// Test Horizontal Rules
 		$this->parser->xmlToReturn = '<r><HR /></r>';
 		$this->assertEquals('<hr data-bbcode="hr">', $this->converter->toHtml('[hr]'));
+
+		// Test Align wraps inline content in <p> for TipTap TextAlign compatibility
+		$this->parser->xmlToReturn = '<r><ALIGN align="center">Centered</ALIGN></r>';
+		$this->assertEquals('<p style="text-align: center;" data-bbcode="align" data-bbcode-val="center">Centered</p>', $this->converter->toHtml('[align=center]Centered[/align]'));
+
+		// Test Highlight renders as <mark>
+		$this->parser->xmlToReturn = '<r><HIGHLIGHT>Marked</HIGHLIGHT></r>';
+		$this->assertEquals('<p><mark data-bbcode="highlight">Marked</mark></p>', $this->converter->toHtml('[highlight]Marked[/highlight]'));
+
+		// Test Code box does not emit inline onclick handler
+		$this->parser->xmlToReturn = '<r><CODE>echo 1;</CODE></r>';
+		$code_html = $this->converter->toHtml('[code]echo 1;[/code]');
+		$this->assertFalse(strpos($code_html, 'onclick=') !== false);
 
 		// Test Custom BBCode wrapped in opaque envelope
 		$this->parser->xmlToReturn = '<r><C><s>[c]</s>inline code<e>[/c]</e></C></r>';
