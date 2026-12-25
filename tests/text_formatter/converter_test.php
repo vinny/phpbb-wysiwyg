@@ -239,6 +239,10 @@ class converter_test extends \phpbb_test_case
 		$this->parser->xmlToReturn = "<r><LIST>\n<LI>One</LI>\n<br/>\n<LI>Two</LI>\n</LIST>\nText\n<br/>\nNext</r>";
 		$this->assertEquals('<ul data-bbcode="list"><li>One</li><li>Two</li></ul><p>Text</p><p>Next</p>', $this->converter->toHtml('list'));
 
+		// Test blank lines emit empty <p></p> without <br> (avoids ProseMirror HardBreak doubling)
+		$this->parser->xmlToReturn = "<r>First<br/>\n<br/>\nSecond</r>";
+		$this->assertEquals('<p>First</p><p></p><p>Second</p>', $this->converter->toHtml('blank'));
+
 		// Test Custom BBCode wrapped in opaque envelope
 		$this->parser->xmlToReturn = '<r><C><s>[c]</s>inline code<e>[/c]</e></C></r>';
 		$html = $this->converter->toHtml('[c]inline code[/c]');
