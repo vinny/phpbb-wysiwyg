@@ -4,20 +4,63 @@
 	--wysiwyg-surface: #ffffff;
 	--wysiwyg-surface-alt: #f4f4f4;
 	--wysiwyg-surface-hover: #e9e9e9;
+	--wysiwyg-surface-tint: rgba(0, 0, 0, 0.04);
+	--wysiwyg-surface-tint-soft: rgba(0, 0, 0, 0.02);
+	--wysiwyg-surface-tint-mid: rgba(0, 0, 0, 0.05);
+	--wysiwyg-surface-muted: rgba(128, 128, 128, 0.05);
+	--wysiwyg-surface-chip: rgba(128, 128, 128, 0.06);
+	--wysiwyg-surface-chip-hover: rgba(128, 128, 128, 0.15);
+	--wysiwyg-backdrop: rgba(0, 0, 0, 0.45);
 	--wysiwyg-text: #222222;
 	--wysiwyg-text-muted: #555555;
 	--wysiwyg-text-subtle: #666666;
+	--wysiwyg-border: rgba(128, 128, 128, 0.3);
+	--wysiwyg-border-subtle: rgba(128, 128, 128, 0.2);
+	--wysiwyg-border-faint: rgba(128, 128, 128, 0.15);
+	--wysiwyg-border-strong: rgba(128, 128, 128, 0.4);
+	--wysiwyg-border-muted: #cccccc;
 	--wysiwyg-accent: #3f9cdb;
 	--wysiwyg-accent-strong: #2b78b5;
 	--wysiwyg-accent-hover: #1f5f92;
 	--wysiwyg-accent-text: #115588;
 	--wysiwyg-accent-bg: #eaf3f8;
 	--wysiwyg-accent-bg-active: #d8e8f2;
-	--wysiwyg-border-muted: #cccccc;
+	--wysiwyg-accent-tint: rgba(63, 156, 219, 0.12);
+	--wysiwyg-accent-tint-soft: rgba(63, 156, 219, 0.08);
+	--wysiwyg-accent-tint-strong: rgba(63, 156, 219, 0.2);
+	--wysiwyg-accent-border: rgba(63, 156, 219, 0.5);
+	--wysiwyg-accent-border-soft: rgba(63, 156, 219, 0.35);
+	--wysiwyg-accent-ring: rgba(63, 156, 219, 0.25);
+	--wysiwyg-accent-focus: rgba(63, 156, 219, 0.8);
+	--wysiwyg-on-accent: #ffffff;
+	--wysiwyg-highlight-bg: #ffff00;
+	--wysiwyg-highlight-text: #000000;
 	--wysiwyg-danger: #d32f2f;
 	--wysiwyg-danger-text: #b71c1c;
 	--wysiwyg-danger-bg: #ffebee;
 	--wysiwyg-danger-border: #ef9a9a;
+	--wysiwyg-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+	--wysiwyg-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.08);
+	--wysiwyg-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.25);
+	--wysiwyg-font-mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--wysiwyg-surface: #1e2228;
+		--wysiwyg-surface-alt: #282d35;
+		--wysiwyg-surface-hover: #323842;
+		--wysiwyg-text: #e6e9ef;
+		--wysiwyg-text-muted: #b0b7c3;
+		--wysiwyg-text-subtle: #98a1b0;
+		--wysiwyg-border-muted: #454d5a;
+		--wysiwyg-accent-text: #7cc4fa;
+		--wysiwyg-accent-bg: rgba(63, 156, 219, 0.18);
+		--wysiwyg-accent-bg-active: rgba(63, 156, 219, 0.28);
+		--wysiwyg-danger-text: #ffb4ab;
+		--wysiwyg-danger-bg: rgba(211, 47, 47, 0.2);
+		--wysiwyg-danger-border: rgba(239, 154, 154, 0.45);
+	}
 }
 
 .wysiwyg-editor-wrapper {
@@ -25,19 +68,27 @@
 	max-width: 100%;
 	min-width: 0;
 	box-sizing: border-box;
-	border: 1px solid rgba(128, 128, 128, 0.3);
+	border: 1px solid var(--wysiwyg-border);
 	border-radius: 6px;
 	background-color: inherit;
 	color: inherit;
 	margin-bottom: 12px;
 	overflow: hidden;
 	transition: border-color 0.2s ease, box-shadow 0.2s ease;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+	box-shadow: var(--wysiwyg-shadow-sm);
 }
 
 .wysiwyg-editor-wrapper:focus-within {
-	border-color: rgba(63, 156, 219, 0.8);
-	box-shadow: 0 0 6px rgba(63, 156, 219, 0.25);
+	border-color: var(--wysiwyg-accent-focus);
+	box-shadow: 0 0 6px var(--wysiwyg-accent-ring);
+}
+
+/* Focus-visible ring for keyboard navigation */
+.wysiwyg-editor-wrapper :focus-visible,
+.wysiwyg-modal :focus-visible,
+.tiptap-dropdown-menu :focus-visible {
+	outline: 2px solid var(--wysiwyg-accent);
+	outline-offset: 2px;
 }
 
 /* Toolbar styling */
@@ -46,8 +97,8 @@
 	flex-wrap: wrap;
 	align-items: center;
 	padding: 6px;
-	background-color: rgba(0, 0, 0, 0.04);
-	border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+	background-color: var(--wysiwyg-surface-tint);
+	border-bottom: 1px solid var(--wysiwyg-border-subtle);
 	gap: 4px;
 	color: inherit;
 }
@@ -71,16 +122,23 @@
 	transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.wysiwyg-btn:hover {
-	background-color: rgba(128, 128, 128, 0.15);
-	border-color: rgba(128, 128, 128, 0.25);
+.wysiwyg-btn:hover:not(:disabled, [aria-disabled="true"]) {
+	background-color: var(--wysiwyg-surface-chip-hover);
+	border-color: var(--wysiwyg-border);
 	color: inherit;
 }
 
 .wysiwyg-btn.is-active {
-	background-color: rgba(63, 156, 219, 0.2);
-	border-color: rgba(63, 156, 219, 0.5);
+	background-color: var(--wysiwyg-accent-tint-strong);
+	border-color: var(--wysiwyg-accent-border);
 	color: inherit;
+}
+
+.wysiwyg-btn:disabled,
+.wysiwyg-btn[aria-disabled="true"],
+.wysiwyg-modal-btn:disabled {
+	opacity: 0.4;
+	cursor: default;
 }
 
 .wysiwyg-btn svg {
@@ -101,7 +159,7 @@
 /* Color and Size Dropdowns / Inputs */
 .wysiwyg-toolbar select {
 	padding: 2px 6px;
-	border: 1px solid rgba(128, 128, 128, 0.3);
+	border: 1px solid var(--wysiwyg-border);
 	border-radius: 4px;
 	background-color: inherit;
 	font-size: 12px;
@@ -111,8 +169,7 @@
 }
 
 .wysiwyg-toolbar select:focus {
-	outline: none;
-	border-color: rgba(63, 156, 219, 0.8);
+	border-color: var(--wysiwyg-accent-focus);
 }
 
 /* Editor content area */
@@ -155,7 +212,7 @@
 }
 
 .wysiwyg-content-area .ProseMirror blockquote {
-	border-left: 3px solid rgba(128, 128, 128, 0.4);
+	border-left: 3px solid var(--wysiwyg-border-strong);
 	margin: 10px 0;
 	padding-left: 10px;
 	color: inherit;
@@ -163,12 +220,12 @@
 }
 
 .wysiwyg-content-area .ProseMirror pre {
-	background: rgba(0, 0, 0, 0.05);
+	background: var(--wysiwyg-surface-tint-mid);
 	color: inherit;
-	font-family: monospace;
+	font-family: var(--wysiwyg-font-mono);
 	padding: 10px;
 	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.2);
+	border: 1px solid var(--wysiwyg-border-subtle);
 	overflow-x: auto;
 	white-space: pre-wrap;
 	word-break: break-all;
@@ -193,43 +250,56 @@
 	text-decoration: underline;
 }
 
-.wysiwyg-content-area .ProseMirror table {
+/* Table styling for posts and editor */
+.ProseMirror table,
+table[data-bbcode="table"] {
 	border-collapse: collapse;
+	margin: 10px 0;
 	width: 100%;
-	margin: 10px 0;
 }
 
-.wysiwyg-content-area .ProseMirror th,
-.wysiwyg-content-area .ProseMirror td {
-	border: 1px solid rgba(128, 128, 128, 0.3);
-	padding: 6px 8px;
+.ProseMirror th,
+.ProseMirror td,
+table[data-bbcode="table"] td,
+table[data-bbcode="table"] th {
+	border: 1px solid var(--wysiwyg-border);
+	padding: 6px 10px;
 	text-align: left;
-}
-
-.wysiwyg-content-area .ProseMirror th {
-	background-color: rgba(0, 0, 0, 0.05);
-	font-weight: bold;
-}
-
-.wysiwyg-content-area .ProseMirror details {
-	border: 1px solid rgba(128, 128, 128, 0.3);
-	border-radius: 4px;
-	padding: 8px 12px;
-	margin: 10px 0;
-	background-color: rgba(0, 0, 0, 0.02);
 	color: inherit;
 }
 
-.wysiwyg-content-area .ProseMirror summary {
+.ProseMirror th,
+table[data-bbcode="table"] th {
+	background-color: var(--wysiwyg-surface-tint-mid);
+	font-weight: bold;
+}
+
+.ProseMirror tr:nth-child(even),
+table[data-bbcode="table"] tr:nth-child(even) {
+	background-color: var(--wysiwyg-surface-muted);
+}
+
+/* Spoiler details styling */
+.wysiwyg-content-area .ProseMirror details,
+.ProseMirror details[data-bbcode="spoiler"] {
+	border: 1px solid var(--wysiwyg-border);
+	border-radius: 4px;
+	padding: 8px 12px;
+	margin: 10px 0;
+	background-color: var(--wysiwyg-surface-muted);
+	color: inherit;
+}
+
+.wysiwyg-content-area .ProseMirror summary,
+.ProseMirror details[data-bbcode="spoiler"] summary {
 	font-weight: bold;
 	cursor: pointer;
-	outline: none;
 	color: inherit;
 }
 
 .wysiwyg-content-area .ProseMirror hr {
 	border: none;
-	border-top: 1px solid rgba(128, 128, 128, 0.3);
+	border-top: 1px solid var(--wysiwyg-border);
 	margin: 15px 0;
 }
 
@@ -253,8 +323,8 @@
 }
 
 .wysiwyg-content-area .ProseMirror span[data-bbcode]:not([data-bbcode="size"]):not([data-bbcode="color"]):not([data-bbcode="align"]):not([data-bbcode="highlight"]):not([data-custom-bbcode]) {
-	background-color: rgba(63, 156, 219, 0.12);
-	border: 1px dashed rgba(63, 156, 219, 0.4);
+	background-color: var(--wysiwyg-accent-tint);
+	border: 1px dashed var(--wysiwyg-accent-border-soft);
 	padding: 1px 4px;
 	border-radius: 3px;
 	color: inherit;
@@ -320,89 +390,61 @@
 }
 
 .ProseMirror .wysiwyg-attachment:hover {
-	outline: 1px dashed rgba(63, 156, 219, 0.55);
+	outline: 1px dashed var(--wysiwyg-accent-border);
 	outline-offset: 2px;
 }
 
 .ProseMirror .wysiwyg-attachment.ProseMirror-selectednode {
-	outline: 2px solid #3f9cdb;
+	outline: 2px solid var(--wysiwyg-accent);
 	outline-offset: 2px;
 }
 
-/* Spoiler details styling */
-.ProseMirror details[data-bbcode="spoiler"] {
-	border: 1px solid rgba(128, 128, 128, 0.25);
-	border-radius: 4px;
-	background-color: rgba(128, 128, 128, 0.05);
-	padding: 8px 12px;
-	margin: 10px 0;
-	color: inherit;
-}
-
-.ProseMirror details[data-bbcode="spoiler"] summary {
-	font-weight: bold;
-	cursor: pointer;
-	outline: none;
-	color: inherit;
-}
-
-/* Table styling for posts and editor */
-.ProseMirror table,
-table[data-bbcode="table"] {
-	border-collapse: collapse;
-	margin: 10px 0;
-	width: 100%;
-}
-
-.ProseMirror th,
-.ProseMirror td,
-table[data-bbcode="table"] td,
-table[data-bbcode="table"] th {
-	border: 1px solid rgba(128, 128, 128, 0.25);
-	padding: 6px 10px;
-	text-align: left;
-	color: inherit;
-}
-
-.ProseMirror tr:nth-child(even),
-table[data-bbcode="table"] tr:nth-child(even) {
-	background-color: rgba(128, 128, 128, 0.05);
-}
-
-/* Editor footer and character count styling */
+/* Editor footer, inline notice, and character count styling */
 .wysiwyg-footer {
 	display: flex;
+	align-items: center;
 	justify-content: flex-end;
+	gap: 10px;
 	padding: 6px 12px;
-	background-color: rgba(0, 0, 0, 0.03);
-	border-top: 1px solid rgba(128, 128, 128, 0.2);
+	background-color: var(--wysiwyg-surface-tint-soft);
+	border-top: 1px solid var(--wysiwyg-border-subtle);
 	color: inherit;
+}
+
+.wysiwyg-notice {
+	flex: 1;
+	font-size: 12px;
+	color: var(--wysiwyg-danger-text);
+	background-color: var(--wysiwyg-danger-bg);
+	border: 1px solid var(--wysiwyg-danger-border);
+	border-radius: 4px;
+	padding: 4px 8px;
 }
 
 .wysiwyg-char-count {
 	font-size: 11px;
 	color: inherit;
-	opacity: 0.7;
+	opacity: 0.75;
+	white-space: nowrap;
 }
 
 /* Custom select dropdown styling in toolbar */
 .wysiwyg-select {
 	background: inherit;
-	border: 1px solid rgba(128, 128, 128, 0.3);
+	border: 1px solid var(--wysiwyg-border);
 	border-radius: 4px;
 	padding: 4px 8px;
 	font-size: 12px;
 	color: inherit;
 	margin-right: 6px;
 	height: 28px;
-	outline: none;
 	cursor: pointer;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+	box-shadow: var(--wysiwyg-shadow-sm);
 	transition: border-color 0.15s ease;
 }
 
 .wysiwyg-select:focus {
-	border-color: rgba(63, 156, 219, 0.8);
+	border-color: var(--wysiwyg-accent-focus);
 }
 
 /* Color button */
@@ -435,18 +477,22 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	margin-left: 3px;
 	vertical-align: middle;
 	border-top: 4px solid currentColor;
-	border-right: 3.5px solid transparent;
-	border-left: 3.5px solid transparent;
+	border-right: 3px solid transparent;
+	border-left: 3px solid transparent;
+	opacity: 0.7;
 }
 
-/* Tiptap standard dropdown and popover system (Floating UI) */
+/* Dropdown container and menu (Floating UI) */
 .tiptap-dropdown-container {
 	position: relative;
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
 }
 
 .tiptap-dropdown-menu {
 	position: absolute;
+	top: 0;
+	left: 0;
 	z-index: 10000;
 	min-width: 140px;
 	padding: 4px;
@@ -455,9 +501,9 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	list-style: none;
 	background-color: var(--wysiwyg-surface);
 	color: var(--wysiwyg-text);
-	border: 1px solid rgba(128, 128, 128, 0.3);
-	border-radius: 5px;
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.08);
+	border: 1px solid var(--wysiwyg-border);
+	border-radius: 4px;
+	box-shadow: var(--wysiwyg-shadow-md);
 }
 
 .tiptap-dropdown-item {
@@ -482,7 +528,6 @@ table[data-bbcode="table"] tr:nth-child(even) {
 .tiptap-dropdown-item:focus {
 	background-color: var(--wysiwyg-accent-bg);
 	color: var(--wysiwyg-accent-text);
-	outline: none;
 }
 
 .tiptap-dropdown-item:active {
@@ -498,7 +543,7 @@ table[data-bbcode="table"] tr:nth-child(even) {
 
 .tiptap-color-grid {
 	display: grid;
-	grid-template-columns: repeat(7, 1fr);
+	grid-template-columns: repeat(7, minmax(0, 1fr));
 	gap: 6px;
 	margin-bottom: 10px;
 }
@@ -508,15 +553,14 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	height: 22px;
 	padding: 0;
 	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.3);
+	border: 1px solid var(--wysiwyg-border);
 	cursor: pointer;
-	transition: transform 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+	transition: border-color 0.12s ease, outline-color 0.12s ease;
 }
 
 .tiptap-color-box:hover {
-	transform: scale(1.18);
-	border-color: rgba(0, 0, 0, 0.6);
-	box-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
+	outline: 2px solid var(--wysiwyg-accent);
+	outline-offset: 1px;
 }
 
 .tiptap-clear-color-btn {
@@ -542,12 +586,11 @@ table[data-bbcode="table"] tr:nth-child(even) {
 
 /* Highlight style override */
 .wysiwyg-editor-wrapper .wysiwyg-content-area .ProseMirror mark {
-	background-color: #ffff00;
-	color: #000000;
+	background-color: var(--wysiwyg-highlight-bg);
+	color: var(--wysiwyg-highlight-text);
 	border-radius: 2px;
 	padding: 0 2px;
 }
-
 
 /* Headings inherit active theme font color */
 .postbody .content h1,
@@ -579,7 +622,14 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	}
 
 	.tiptap-color-popover {
-		max-width: calc(100vw - 20px);
+		max-width: min(210px, calc(100% - 16px));
+	}
+}
+
+@media (pointer: coarse) {
+	.wysiwyg-btn {
+		min-width: 34px;
+		min-height: 34px;
 	}
 }
 
@@ -589,8 +639,8 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	flex-wrap: wrap;
 	align-items: center;
 	padding: 4px 6px;
-	background-color: rgba(0, 0, 0, 0.02);
-	border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+	background-color: var(--wysiwyg-surface-tint-soft);
+	border-bottom: 1px solid var(--wysiwyg-border-faint);
 	gap: 4px;
 	color: inherit;
 }
@@ -602,18 +652,18 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	padding: 2px 8px;
 	min-width: auto;
 	height: 24px;
-	border: 1px solid rgba(128, 128, 128, 0.25);
+	border: 1px solid var(--wysiwyg-border);
 	border-radius: 3px;
-	background-color: rgba(128, 128, 128, 0.06);
+	background-color: var(--wysiwyg-surface-chip);
 	color: inherit;
 	cursor: pointer;
-	transition: all 0.15s ease;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
 	line-height: 1;
 }
 
 .wysiwyg-btn.btn-custom-bbcode:hover {
-	background-color: rgba(63, 156, 219, 0.15);
-	border-color: rgba(63, 156, 219, 0.5);
+	background-color: var(--wysiwyg-accent-tint);
+	border-color: var(--wysiwyg-accent-border);
 	color: inherit;
 }
 
@@ -650,13 +700,13 @@ table[data-bbcode="table"] tr:nth-child(even) {
 
 .wysiwyg-opaque-bbcode.wysiwyg-opaque-bbcode--fallback {
 	display: inline-block;
-	background-color: rgba(63, 156, 219, 0.08);
-	border: 1px solid rgba(63, 156, 219, 0.35);
+	background-color: var(--wysiwyg-accent-tint-soft);
+	border: 1px solid var(--wysiwyg-accent-border-soft);
 	padding: 1px 6px;
 	margin: 0 2px;
-	font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+	font-family: var(--wysiwyg-font-mono);
 	font-size: 12px;
-	color: #2b78b5;
+	color: var(--wysiwyg-accent-strong);
 	max-width: 360px;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -665,21 +715,21 @@ table[data-bbcode="table"] tr:nth-child(even) {
 }
 
 .wysiwyg-opaque-bbcode:hover {
-	outline: 1px dashed rgba(63, 156, 219, 0.55);
+	outline: 1px dashed var(--wysiwyg-accent-border);
 	outline-offset: 2px;
 }
 
 .wysiwyg-opaque-bbcode.ProseMirror-selectednode {
-	outline: 2px solid #3f9cdb;
+	outline: 2px solid var(--wysiwyg-accent);
 	outline-offset: 2px;
 }
 
-/* Dynamic Custom BBCode Modal */
+/* Modal for inserting/editing custom BBCodes, links, and images */
 .wysiwyg-modal-backdrop {
 	position: fixed;
 	inset: 0;
-	z-index: 100000;
-	background-color: rgba(0, 0, 0, 0.45);
+	z-index: 10050;
+	background-color: var(--wysiwyg-backdrop);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -690,9 +740,9 @@ table[data-bbcode="table"] tr:nth-child(even) {
 .wysiwyg-modal {
 	background-color: var(--wysiwyg-surface);
 	color: var(--wysiwyg-text);
-	border: 1px solid rgba(128, 128, 128, 0.35);
+	border: 1px solid var(--wysiwyg-border);
 	border-radius: 8px;
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+	box-shadow: var(--wysiwyg-shadow-lg);
 	width: 100%;
 	max-width: 480px;
 	max-height: 90vh;
@@ -707,15 +757,15 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	align-items: center;
 	justify-content: space-between;
 	padding: 12px 16px;
-	border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-	background-color: rgba(0, 0, 0, 0.03);
+	border-bottom: 1px solid var(--wysiwyg-border-subtle);
+	background-color: var(--wysiwyg-surface-tint-soft);
 }
 
 .wysiwyg-modal-title {
 	margin: 0;
 	font-size: 14px;
 	font-weight: 700;
-	font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-family: var(--wysiwyg-font-mono);
 	color: var(--wysiwyg-accent-text);
 }
 
@@ -743,7 +793,7 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	display: flex;
 	gap: 4px;
 	padding: 10px 16px 0;
-	border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+	border-bottom: 1px solid var(--wysiwyg-border-subtle);
 }
 
 .wysiwyg-modal-tab {
@@ -803,19 +853,18 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	font-family: inherit;
 	color: var(--wysiwyg-text);
 	background-color: var(--wysiwyg-surface);
-	border: 1px solid rgba(128, 128, 128, 0.4);
+	border: 1px solid var(--wysiwyg-border-strong);
 	border-radius: 4px;
 }
 
 .wysiwyg-modal-input:focus,
 .wysiwyg-modal-textarea:focus {
-	outline: none;
 	border-color: var(--wysiwyg-accent);
-	box-shadow: 0 0 0 2px rgba(63, 156, 219, 0.2);
+	box-shadow: 0 0 0 2px var(--wysiwyg-accent-ring);
 }
 
 .wysiwyg-modal-raw {
-	font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-family: var(--wysiwyg-font-mono);
 	font-size: 12px;
 	resize: vertical;
 }
@@ -830,7 +879,7 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	width: 38px;
 	height: 32px;
 	padding: 2px;
-	border: 1px solid rgba(128, 128, 128, 0.4);
+	border: 1px solid var(--wysiwyg-border-strong);
 	border-radius: 4px;
 	background: var(--wysiwyg-surface);
 	cursor: pointer;
@@ -851,8 +900,8 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	justify-content: flex-end;
 	gap: 8px;
 	padding: 10px 16px;
-	border-top: 1px solid rgba(128, 128, 128, 0.2);
-	background-color: rgba(0, 0, 0, 0.02);
+	border-top: 1px solid var(--wysiwyg-border-subtle);
+	background-color: var(--wysiwyg-surface-tint-soft);
 }
 
 .wysiwyg-modal-btn {
@@ -862,6 +911,7 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	border-radius: 4px;
 	cursor: pointer;
 	border: 1px solid transparent;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .wysiwyg-modal-btn--secondary {
@@ -876,10 +926,24 @@ table[data-bbcode="table"] tr:nth-child(even) {
 
 .wysiwyg-modal-btn--primary {
 	background-color: var(--wysiwyg-accent-strong);
-	color: #ffffff;
+	color: var(--wysiwyg-on-accent);
 }
 
 .wysiwyg-modal-btn--primary:hover {
 	background-color: var(--wysiwyg-accent-hover);
 }
 
+@media (prefers-reduced-motion: reduce) {
+	.wysiwyg-editor-wrapper,
+	.wysiwyg-btn,
+	.wysiwyg-select,
+	.wysiwyg-color-bar,
+	.tiptap-dropdown-item,
+	.tiptap-color-box,
+	.tiptap-clear-color-btn,
+	.wysiwyg-opaque-bbcode,
+	.wysiwyg-attachment,
+	.wysiwyg-modal-btn {
+		transition: none;
+	}
+}
