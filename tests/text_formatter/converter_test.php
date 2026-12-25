@@ -179,6 +179,10 @@ class converter_test extends \phpbb_test_case
 
 		// Test TipTap list items wrapped in <p> do not emit double newlines
 		$this->assertEquals("[list][*]Item 1\n[*]Item 2\n[/list]", $this->converter->toBBCode('<ul data-bbcode="list"><li><p>Item 1</p></li><li><p>Item 2</p></li></ul>'));
+
+		// Test HTML formatting newlines between block tags are ignored
+		$this->assertEquals("A\n\nB", $this->converter->toBBCode("<p>A</p>\n<p><br></p>\n<p>B</p>"));
+		$this->assertEquals("A\n\nB", $this->converter->toBBCode("<p>A</p>\r\n<p><br></p>\r\n<p>B</p>"));
 	}
 
 	public function test_toBBCode_custom_bbcodes()
