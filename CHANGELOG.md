@@ -28,6 +28,11 @@ All notable changes to this project will be documented in this file.
 - Extracted shared editor bootstrap markup into `styles/all/template/wysiwyg_bootstrap.html` using `hidden`.
 - Modernized `adm/style/acp_wysiwyg_body.html` to lowercase Twig and HTML5.
 - Enabled `EPV: '1'` in CI and added automatic release workflow for version bumps.
+- Extracted `controller/acp_controller.php` and simplified `acp/main_module.php` to match official phpBB extensions.
+- Split `language/en/acp_wysiwyg.php` from `language/en/info_acp_wysiwyg.php` so ACP form labels load only on the settings page.
+- Switched `v100_install_data.php` to `container_aware_migration` and switched `main_listener` to `@routing.helper`.
+- Updated `composer.json` to `1.0.0-RC1` with `soft-require` upper bound (`>=3.3.0,<4.0.0@dev`) and updated `README.md` installation instructions to link to Releases.
+- Added `data-ajax="true"` to the ACP settings form.
 
 ### UI & Accessibility
 - Consolidated CSS colors, shadows, and monospace font into `:root` tokens with automatic dark mode (`prefers-color-scheme: dark`).
