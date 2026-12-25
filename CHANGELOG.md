@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC1] - 2026-12-25
 
 ### Fixed
+- Fixed duplicate `list` items (empty bullets / skipped numbers) caused by double newlines from TipTap `<p>` wrappers inside `<li>`.
+- Fixed extra blank lines appearing in the editor after clicking Preview (removed redundant whitespace nodes between block tags, skipped structural newlines around `<LIST>` and `<br/>`, emitted empty `<p></p>` without `<br>` so ProseMirror does not create a `HardBreak`, and removed bottom margin on editor paragraphs).
+- Fixed pasted inline `[c]` code converting into block `[code]` boxes.
+- Fixed `[color]` duplicating/accumulating when changing the color of already-colored text and normalized `rgb()`/`rgba()` colors to hex so phpBB does not escape quotes as `&quot;`.
 - Removed duplicate `ALIGN` switch case in `converter.php` so text alignment maps properly to paragraphs and blocks inside TipTap.
 - Added `HIGHLIGHT` (`<mark>`) and table header (`<th>`) conversion support between TipTap and BBCode.
 - Removed unreachable dead code branches in `converter.php` (`br`, `details`, and duplicate `attachment` handling).
