@@ -342,6 +342,7 @@ table[data-bbcode="table"] tr:nth-child(even) {
 .wysiwyg-active #colour_palette,
 .wysiwyg-active #color_palette_placeholder,
 .wysiwyg-active .bbcode-status,
+.wysiwyg-active dl.responsive-columns > dd:has(a[href*="/help/bbcode"]),
 .wysiwyg-active dl.responsive-columns > dd:has(a[href*="mode=bbcode"]) {
 	display: none;
 }
