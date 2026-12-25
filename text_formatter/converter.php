@@ -252,9 +252,8 @@ class converter
 				}
 				else
 				{
-					// If outside any paragraph (already closed or after a block), this <br> is an explicit blank line!
+					// Emit an empty <p></p> (without <br>) so ProseMirror doesn't parse a HardBreak and double the blank line height
 					$empty_p = $tiptap_dom->createElement('p');
-					$empty_p->appendChild($tiptap_dom->createElement('br'));
 					$tiptap_root->appendChild($empty_p);
 				}
 				continue;
