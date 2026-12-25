@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [1.0.0-RC1] - 2026-12-25
+
+### Fixed
+- Removed duplicate `ALIGN` switch case in `converter.php` so text alignment maps properly to paragraphs and blocks inside TipTap.
+- Added `HIGHLIGHT` (`<mark>`) and table header (`<th>`) conversion support between TipTap and BBCode.
+- Removed unreachable dead code branches in `converter.php` (`br`, `details`, and duplicate `attachment` handling).
+- Fixed `align=` detection and deletion in `v100_install_data.php`, reversed `revert_data()` module removal order, switched to `NUM_CORE_BBCODES`, checked `BBCODE_LIMIT`, and invalidated SQL/text formatter caches after BBCode changes.
+- Decoded HTML entities in PM compose messages before s9e parsing to prevent double-encoding when quoting or editing private messages.
+- Fixed duplicate global `document` click/keydown listeners accumulating when multiple editors are initialized on the same page.
+- Configured `TableHeader` with `data-bbcode="td"` so header cells convert cleanly to BBCode.
+
+### Security
+- Replaced regex-based HTML preview sanitization in `opaque_bbcode_codec.php` with `DOMDocument` (`LIBXML_NONET`), stripping dangerous tags (`script`, `style`, `iframe`, `object`, `embed`, `applet`, `base`, `meta`, `link`, `form`, `svg`, `math`), `on*` handlers, `srcdoc`, and unsafe URI schemes.
+- Aligned client-side `sanitizePreviewHtml()` with the stricter tag and URL allowlist rules.
+- Added `LIBXML_NONET` to `DOMDocument::loadHTML()`.
+- Escaped backslashes and quotes in BBCode attributes via `quoteBBCodeAttr()`, cast quote metadata (`post_id`, `time`, `user_id`) to integers, and rejected unsafe/malformed link URLs.
+- Removed inline `onclick` handler from editor `codebox` markup for CSP compatibility.
+- Removed legacy v1 fallback from `core.text_formatter_s9e_parse_before`.
+
+### Performance & phpBB Standards
+- Injected `@language` and `@auth` into `main_listener` and loaded `common.php` on demand instead of globally in `core.user_setup`.
+- Skipped Quick Reply asset/data preparation on `viewtopic` when Quick Reply is disabled or the user lacks `f_reply` permission.
+- Scoped `on_adm_page_header` to ACP modules that render posting buttons.
+- Extracted shared editor bootstrap markup into `styles/all/template/wysiwyg_bootstrap.html` using `hidden`.
+- Modernized `adm/style/acp_wysiwyg_body.html` to lowercase Twig and HTML5.
+- Enabled `EPV: '1'` in CI and added automatic release workflow for version bumps.
+
+### UI & Accessibility
+- Consolidated CSS colors, shadows, and monospace font into `:root` tokens with automatic dark mode (`prefers-color-scheme: dark`).
+- Added `:focus-visible` outlines, `prefers-reduced-motion: reduce` fallback, disabled button styles, and larger touch targets on coarse pointers.
+- Replaced `transition: all`, `calc(100vw - 20px)`, and duplicate table/details CSS rules.
+- Updated color grid to `minmax(0, 1fr)` and replaced native `window.prompt()` / `window.alert()` dialogs with styled modal and inline footer notices.
