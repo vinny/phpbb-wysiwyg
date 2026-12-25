@@ -300,19 +300,40 @@ class converter
 	protected function convertNodes(\DOMNode $node, \DOMDocument $html_dom, \DOMNode $parent)
 	{
 		$last_was_br = false;
+		$last_was_block = false;
+		$block_tags = ['LIST', 'QUOTE', 'CODE', 'TABLE', 'HR', 'ALIGN', 'H1', 'H2', 'H3', 'H4', 'SPOILER', 'ATTACHMENT'];
+		$is_list_container = ($node->nodeType === XML_ELEMENT_NODE && $node->nodeName === 'LIST');
 
 		foreach ($node->childNodes as $child)
 		{
 			if ($child->nodeType === XML_TEXT_NODE)
 			{
-				$text = $child->nodeValue;
+				// Ignore structural whitespace/newlines directly inside <LIST> between <LI> items
+				if ($is_list_container && trim($child->nodeValue) === '')
+				{
+					continue;
+				}
 
-				// In s9e XML, newlines immediately following <br/> are redundant formatting artifacts
-				if ($last_was_br && strncmp($text, "\n", 1) === 0)
+				$text = str_replace(["\r\n", "\r"], "\n", $child->nodeValue);
+
+				// In s9e XML, a newline immediately after <br/> or a block tag is a formatting artifact
+				if (($last_was_br || $last_was_block) && strncmp($text, "\n", 1) === 0)
 				{
 					$text = substr($text, 1);
 				}
+
+				// Strip a single trailing newline immediately before <br/> so it is not doubled
+				$next = $child->nextSibling;
+				if ($next !== null && $next->nodeType === XML_ELEMENT_NODE && ($next->nodeName === 'br' || $next->nodeName === 'BR'))
+				{
+					if (substr($text, -1) === "\n")
+					{
+						$text = substr($text, 0, -1);
+					}
+				}
+
 				$last_was_br = false;
+				$last_was_block = false;
 
 				if ($text === '')
 				{
@@ -346,13 +367,20 @@ class converter
 
 				if ($tag_name === 'br' || $tag_name === 'BR')
 				{
+					// Ignore stray <br/> directly inside <LIST> between <LI> items
+					if ($is_list_container)
+					{
+						continue;
+					}
 					$el = $html_dom->createElement('br');
 					$parent->appendChild($el);
 					$last_was_br = true;
+					$last_was_block = false;
 					continue;
 				}
 
 				$last_was_br = false;
+				$last_was_block = in_array($tag_name, $block_tags, true);
 
 				switch ($tag_name)
 				{
@@ -1189,7 +1217,9 @@ class converter
 						break;
 
 					case 'li':
-						$bbcode .= '[*]' . $this->htmlNodeToBBCode($child) . "\n";
+						// TipTap wraps list item text in <p>, which already appends a trailing newline
+						$inner = rtrim($this->htmlNodeToBBCode($child), "\r\n");
+						$bbcode .= '[*]' . $inner . "\n";
 						break;
 
 					case 'a':
