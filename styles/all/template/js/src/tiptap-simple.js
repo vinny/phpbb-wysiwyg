@@ -715,13 +715,13 @@ document.addEventListener('DOMContentLoaded', () => {
 			},
 			parseHTML() {
 				return [
-					{ tag: 'span[data-bbcode]' },
+					{ tag: 'span[data-bbcode]:not([data-bbcode="color"]):not([data-bbcode="size"]):not([data-bbcode="align"]):not([data-bbcode="highlight"])' },
 					{ tag: 'span[data-custom-bbcode]' },
 					{ tag: 'code[data-bbcode]' },
 					{ tag: 'code[data-custom-bbcode]' },
 					{ tag: 'b[data-bbcode]' },
 					{ tag: 'b[data-custom-bbcode]' },
-					{ tag: 'mark[data-bbcode]' },
+					{ tag: 'mark[data-bbcode]:not([data-bbcode="highlight"])' },
 					{ tag: 'mark[data-custom-bbcode]' },
 					{ tag: 'font[data-bbcode]' },
 					{ tag: 'a[data-bbcode]' },
@@ -2239,6 +2239,28 @@ document.addEventListener('DOMContentLoaded', () => {
 						const altMatch = imgTag.match(/\balt=["']([^"']+)["']/i);
 						return (altMatch && altMatch[1]) ? altMatch[1] : '';
 					});
+					// Normalize pasted rgb()/rgba() inline colors to hex so phpBB [color=#rrggbb] accepts them cleanly
+					cleaned = cleaned.replace(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)/gi, (_, r, g, b) => {
+						const toHex = (n) => Math.max(0, Math.min(255, parseInt(n, 10))).toString(16).padStart(2, '0');
+						return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+					});
+					// Map standalone pasted <code> (not inside <pre>) to custom [c] BBCode when enabled
+					const inlineCodeDef = Array.isArray(customBbcodes) ? customBbcodes.find(c => c.tag === 'c') : null;
+					if (inlineCodeDef) {
+						try {
+							const parsedPaste = new window.DOMParser().parseFromString(cleaned, 'text/html');
+							const codeNodes = parsedPaste.body.querySelectorAll('code:not([data-bbcode])');
+							codeNodes.forEach(codeEl => {
+								if (!codeEl.closest('pre')) {
+									codeEl.setAttribute('data-bbcode', 'c');
+									codeEl.setAttribute('data-custom-bbcode', 'true');
+								}
+							});
+							cleaned = parsedPaste.body.innerHTML;
+						} catch {
+							// Keep cleaned HTML if DOMParser fails
+						}
+					}
 					return cleaned;
 				},
 				handleKeyDown: (view, event) => {
