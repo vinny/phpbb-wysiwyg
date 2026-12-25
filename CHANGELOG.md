@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC1] - 2026-12-25
 
 ### Fixed
+- Hidden native color palette (`#colour_palette`, `#color_palette_placeholder`) and `.bbcode-status` while the visual editor is active (restored automatically when toggling to source mode).
 - Fixed editor not appearing on ACP pages (including extension ACP modules and numeric module IDs) by removing the overly strict module allowlist in `on_adm_page_header`.
 - Fixed duplicate `list` items (empty bullets / skipped numbers) caused by double newlines from TipTap `<p>` wrappers inside `<li>`.
 - Fixed extra blank lines appearing in the editor after clicking Preview (removed redundant whitespace nodes between block tags, skipped structural newlines around `<LIST>` and `<br/>`, emitted empty `<p></p>` without `<br>` so ProseMirror does not create a `HardBreak`, and removed bottom margin on editor paragraphs).
