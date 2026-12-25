@@ -341,8 +341,15 @@ table[data-bbcode="table"] tr:nth-child(even) {
 .wysiwyg-active #format-buttons,
 .wysiwyg-active #colour_palette,
 .wysiwyg-active #color_palette_placeholder,
-.wysiwyg-active .bbcode-status {
+.wysiwyg-active .bbcode-status,
+.wysiwyg-active dl.responsive-columns > dd:has(a[href*="mode=bbcode"]) {
 	display: none;
+}
+
+/* Collapse the 90px reserved color palette gutter in ACP forms while visual editor is active */
+.wysiwyg-active dl.responsive-columns:has(> #color_palette_placeholder) > dd {
+	margin-left: 0 !important;
+	margin-right: 0 !important;
 }
 
 /* Adjust posting page editor layout when WYSIWYG is active */
