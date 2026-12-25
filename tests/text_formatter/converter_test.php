@@ -171,6 +171,11 @@ class converter_test extends \phpbb_test_case
 		// Test unsafe URL stripping
 		$this->assertEquals('click', $this->converter->toBBCode('<a href="javascript:alert(1)">click</a>'));
 		$this->assertEquals('bad', $this->converter->toBBCode('<a href="https://example.com/a]b">bad</a>'));
+
+		// Test rgb() color normalization and ignore background-color
+		$this->assertEquals('[color=#ff0000]Red[/color]', $this->converter->toBBCode('<span style="color: rgb(255, 0, 0)">Red</span>'));
+		$this->assertEquals('[color=#ff0000]Red[/color]', $this->converter->toBBCode('<span data-bbcode="color" data-bbcode-val="rgb(255, 0, 0)">Red</span>'));
+		$this->assertEquals('Plain', $this->converter->toBBCode('<span style="background-color: rgb(255, 255, 0)">Plain</span>'));
 	}
 
 	public function test_toBBCode_custom_bbcodes()
@@ -218,6 +223,10 @@ class converter_test extends \phpbb_test_case
 		$this->parser->xmlToReturn = '<r><CODE>echo 1;</CODE></r>';
 		$code_html = $this->converter->toHtml('[code]echo 1;[/code]');
 		$this->assertFalse(strpos($code_html, 'onclick=') !== false);
+
+		// Test COLOR omits data-bbcode="color" so TipTap Color mark owns updates cleanly
+		$this->parser->xmlToReturn = '<r><COLOR color="rgb(255, 0, 0)">Red</COLOR></r>';
+		$this->assertEquals('<p><span style="color: #ff0000">Red</span></p>', $this->converter->toHtml('[color=red]Red[/color]'));
 
 		// Test Custom BBCode wrapped in opaque envelope
 		$this->parser->xmlToReturn = '<r><C><s>[c]</s>inline code<e>[/c]</e></C></r>';
