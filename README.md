@@ -17,9 +17,10 @@ Replaces the native BBCode text editor with a visual editor built on TipTap. Con
 
 ## Installation
 
-1. Copy the extension files into your phpBB directory under `ext/vinny/wysiwyg/`.
-2. Go to the ACP -> **Customise** -> **Manage extensions**.
-3. Locate **WYSIWYG editor** under the disabled list and click **Enable**.
+1. Download the latest release package from the [Releases page](https://github.com/vinny/phpbb-wysiwyg/releases).
+2. Extract and copy the extension files into your phpBB directory under `ext/vinny/wysiwyg/`.
+3. Go to the ACP -> **Customise** -> **Manage extensions**.
+4. Locate **WYSIWYG editor** under the disabled list and click **Enable**.
 
 ## Configuration
 
