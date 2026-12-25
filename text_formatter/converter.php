@@ -381,11 +381,9 @@ class converter
 						break;
 
 					case 'COLOR':
-						$color = $child->getAttribute('color');
+						$color = $this->normalizeColorValue($child->getAttribute('color'));
 						$el = $html_dom->createElement('span');
 						$el->setAttribute('style', 'color: ' . $color);
-						$el->setAttribute('data-bbcode', 'color');
-						$el->setAttribute('data-bbcode-val', $color);
 						$parent->appendChild($el);
 						$this->convertNodes($child, $html_dom, $el);
 						break;
@@ -904,6 +902,37 @@ class converter
 	}
 
 	/**
+	* Normalize CSS color values (convert rgb/rgba to hex for phpBB [color=...] compatibility)
+	*
+	* @param string $color
+	* @return string
+	*/
+	protected function normalizeColorValue($color)
+	{
+		$color = trim(html_entity_decode((string) $color, ENT_QUOTES | ENT_HTML5, 'UTF-8'), " \t\n\r\0\x0B\"'");
+
+		if (preg_match('/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i', $color, $m))
+		{
+			$r = max(0, min(255, (int) $m[1]));
+			$g = max(0, min(255, (int) $m[2]));
+			$b = max(0, min(255, (int) $m[3]));
+			return sprintf('#%02x%02x%02x', $r, $g, $b);
+		}
+
+		if (preg_match('/^#([0-9a-f]{3})$/i', $color, $m))
+		{
+			return strtolower('#' . $m[1][0] . $m[1][0] . $m[1][1] . $m[1][1] . $m[1][2] . $m[1][2]);
+		}
+
+		if (preg_match('/^#[0-9a-f]{6}$/i', $color))
+		{
+			return strtolower($color);
+		}
+
+		return $color;
+	}
+
+	/**
 	* Quote and escape a BBCode attribute value safely
 	*
 	* @param string $value
@@ -975,7 +1004,11 @@ class converter
 							foreach ($attrs as $name => $value)
 							{
 								$name_lower = strtolower($name);
-								if ($tag === 'color' || $tag === 'size' || $tag === 'align')
+								if ($tag === 'color')
+								{
+									$attr_str = '=' . $this->normalizeColorValue($value);
+								}
+								else if ($tag === 'size' || $tag === 'align')
 								{
 									$attr_str = '=' . $value;
 								}
@@ -994,8 +1027,15 @@ class converter
 					}
 					else if ($val !== '')
 					{
-						$formatted = $this->quoteBBCodeAttr($val);
-						$attr_str = '=' . $formatted;
+						if ($tag === 'color')
+						{
+							$attr_str = '=' . $this->normalizeColorValue($val);
+						}
+						else
+						{
+							$formatted = $this->quoteBBCodeAttr($val);
+							$attr_str = '=' . $formatted;
+						}
 					}
 
 					if ($tag === 'hr')
@@ -1108,7 +1148,15 @@ class converter
 						break;
 
 					case 'code':
-						$bbcode .= '[code]' . $child->textContent . '[/code]';
+						// Preserve inline [c] BBCode when standalone <code> is pasted/converted
+						if ($this->getCatalog()->getDefinition('c') !== null)
+						{
+							$bbcode .= '[c]' . $child->textContent . '[/c]';
+						}
+						else
+						{
+							$bbcode .= '[code]' . $child->textContent . '[/code]';
+						}
 						break;
 
 					case 'ul':
@@ -1203,10 +1251,13 @@ class converter
 						$style = $child->getAttribute('style');
 						$inner = $this->htmlNodeToBBCode($child);
 
-						if (preg_match('/color:\s*([^;]+)/', $style, $matches))
+						if (preg_match('/(?:^|;)\s*color:\s*([^;]+)/i', $style, $matches))
 						{
-							$color = trim($matches[1]);
-							$inner = '[color=' . $color . ']' . $inner . '[/color]';
+							$color = $this->normalizeColorValue($matches[1]);
+							if ($color !== '')
+							{
+								$inner = '[color=' . $color . ']' . $inner . '[/color]';
+							}
 						}
 
 						if (preg_match('/font-size:\s*(\d+)%/', $style, $matches))
