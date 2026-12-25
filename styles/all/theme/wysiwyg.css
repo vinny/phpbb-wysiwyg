@@ -337,8 +337,11 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	box-sizing: border-box;
 }
 
-/* Hide native format buttons panel when WYSIWYG editor is active to avoid caret injection mismatch */
-.wysiwyg-active #format-buttons {
+/* Hide native format buttons, color palette, and BBCode status while visual editor is active */
+.wysiwyg-active #format-buttons,
+.wysiwyg-active #colour_palette,
+.wysiwyg-active #color_palette_placeholder,
+.wysiwyg-active .bbcode-status {
 	display: none;
 }
 
