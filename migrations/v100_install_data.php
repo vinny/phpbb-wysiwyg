@@ -9,7 +9,7 @@
 
 namespace vinny\wysiwyg\migrations;
 
-class v100_install_data extends \phpbb\db\migration\migration
+class v100_install_data extends \phpbb\db\migration\container_aware_migration
 {
 	static public function depends_on()
 	{
@@ -245,16 +245,14 @@ class v100_install_data extends \phpbb\db\migration\migration
 	*/
 	protected function invalidate_bbcode_cache()
 	{
-		global $phpbb_container;
-
-		if (isset($this->cache) && $this->cache !== null)
+		if ($this->container->has('cache.driver'))
 		{
-			$this->cache->destroy('sql', $this->table_prefix . 'bbcodes');
+			$this->container->get('cache.driver')->destroy('sql', $this->table_prefix . 'bbcodes');
 		}
 
-		if (isset($phpbb_container) && $phpbb_container->has('text_formatter.cache'))
+		if ($this->container->has('text_formatter.cache'))
 		{
-			$phpbb_container->get('text_formatter.cache')->invalidate();
+			$this->container->get('text_formatter.cache')->invalidate();
 		}
 	}
 }
