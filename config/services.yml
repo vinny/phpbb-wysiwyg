@@ -32,6 +32,17 @@ services:
             - '@vinny.wysiwyg.text_formatter.catalog'
             - '@vinny.wysiwyg.text_formatter.preview_renderer'
 
+    vinny.wysiwyg.acp.controller:
+        class: vinny\wysiwyg\controller\acp_controller
+        arguments:
+            - '@cache.driver'
+            - '@config'
+            - '@language'
+            - '@log'
+            - '@request'
+            - '@template'
+            - '@user'
+
     vinny.wysiwyg.controller:
         class: vinny\wysiwyg\controller\wysiwyg_controller
         arguments:
