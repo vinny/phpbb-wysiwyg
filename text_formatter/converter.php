@@ -986,12 +986,34 @@ class converter
 	protected function htmlNodeToBBCode(\DOMNode $node)
 	{
 		$bbcode = '';
+		$block_tags = ['p', 'ul', 'ol', 'li', 'blockquote', 'pre', 'table', 'tbody', 'thead', 'tfoot', 'tr', 'td', 'th', 'hr', 'details', 'h1', 'h2', 'h3', 'h4', 'div'];
+		$parent_tag = ($node->nodeType === XML_ELEMENT_NODE) ? strtolower($node->nodeName) : '';
+		$is_list_or_table_container = in_array($parent_tag, ['ul', 'ol', 'table', 'tbody', 'thead', 'tfoot', 'tr'], true);
 
 		foreach ($node->childNodes as $child)
 		{
 			if ($child->nodeType === XML_TEXT_NODE)
 			{
-				$bbcode .= $child->nodeValue;
+				$val = $child->nodeValue;
+				// Skip insignificant HTML indentation/newlines between block elements
+				if (trim($val) === '' && strpos($val, "\n") !== false || ($is_list_or_table_container && trim($val) === ''))
+				{
+					continue;
+				}
+				if (trim($val) === '' && strpos($val, "\r") !== false)
+				{
+					continue;
+				}
+				if (trim($val) === '')
+				{
+					$prev_is_block = ($child->previousSibling !== null && $child->previousSibling->nodeType === XML_ELEMENT_NODE && in_array(strtolower($child->previousSibling->nodeName), $block_tags, true));
+					$next_is_block = ($child->nextSibling !== null && $child->nextSibling->nodeType === XML_ELEMENT_NODE && in_array(strtolower($child->nextSibling->nodeName), $block_tags, true));
+					if ($prev_is_block && $next_is_block)
+					{
+						continue;
+					}
+				}
+				$bbcode .= $val;
 				continue;
 			}
 
