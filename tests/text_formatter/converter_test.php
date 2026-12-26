@@ -292,4 +292,60 @@ class converter_test extends \phpbb_test_case
 		}
 		$this->assertTrue($caught, 'Corrupted envelope payload must throw InvalidArgumentException');
 	}
+
+	public function test_additional_converter_branches()
+	{
+		// Additional xmlToHtml tags
+		$this->parser->xmlToReturn = '<r><I>em</I><U>u</U><S>s</S><SIZE size="150">big</SIZE><URL url="https://example.com">link</URL><IMG src="https://example.com/a.png"/></r>';
+		$html = $this->converter->toHtml('x');
+		$this->assertStringContainsString('<em>em</em>', $html);
+		$this->assertStringContainsString('<u>u</u>', $html);
+		$this->assertStringContainsString('<s>s</s>', $html);
+		$this->assertStringContainsString('font-size: 150%', $html);
+		$this->assertStringContainsString('<a href="https://example.com">link</a>', $html);
+		$this->assertStringContainsString('<img src="https://example.com/a.png">', $html);
+
+		// COLOR variants (3-digit hex, rgba, keyword)
+		$this->parser->xmlToReturn = '<r><COLOR color="#f0a">a</COLOR><COLOR color="rgba(255, 128, 0, 0.5)">b</COLOR><COLOR color="navy">c</COLOR></r>';
+		$color_html = $this->converter->toHtml('colors');
+		$this->assertStringContainsString('#ff00aa', $color_html);
+		$this->assertStringContainsString('#ff8000', $color_html);
+		$this->assertStringContainsString('color: navy', $color_html);
+
+		// Ordered list mapping, EMOJI, E (unknown smiley fallback), headings, sup/sub
+		$this->parser->xmlToReturn = '<r><LIST type="upper-roman"><LI>One</LI></LIST><EMOJI>😀</EMOJI><E>:unknown:</E><H1>Title</H1><H2>Sub</H2><H3>H3</H3><H4>H4</H4><SUP>2</SUP><SUB>n</SUB></r>';
+		$misc_html = $this->converter->toHtml('misc');
+		$this->assertStringContainsString('<ol type="I" data-bbcode="list" data-bbcode-val="I">', $misc_html);
+		$this->assertStringContainsString('😀', $misc_html);
+		$this->assertStringContainsString(':unknown:', $misc_html);
+		$this->assertStringContainsString('<h1 data-bbcode="h1">Title</h1>', $misc_html);
+		$this->assertStringContainsString('<h2 data-bbcode="h2">Sub</h2>', $misc_html);
+		$this->assertStringContainsString('<h3 data-bbcode="h3">H3</h3>', $misc_html);
+		$this->assertStringContainsString('<h4 data-bbcode="h4">H4</h4>', $misc_html);
+		$this->assertStringContainsString('<sup data-bbcode="sup">2</sup>', $misc_html);
+		$this->assertStringContainsString('<sub data-bbcode="sub">n</sub>', $misc_html);
+
+		// ALIGN propagating to block child
+		$this->parser->xmlToReturn = '<r><ALIGN align="right"><H2>Right</H2></ALIGN></r>';
+		$this->assertStringContainsString('text-align: right;', $this->converter->toHtml('align-block'));
+
+		// Additional toBBCode branches
+		$this->assertEquals('[url]https://example.com[/url]', $this->converter->toBBCode('<a href="https://example.com">https://example.com</a>'));
+		$this->assertEquals('[img]https://example.com/pic.png[/img]', $this->converter->toBBCode('<img src="https://example.com/pic.png">'));
+		$this->assertEquals('😀', $this->converter->toBBCode('<img class="emoji" src="https://cdn.example/twemoji/1f600.svg" alt="😀">'));
+		$this->assertEquals(':)', $this->converter->toBBCode('<img class="smiley" src="/smilies/smile.gif" data-smiley=":)" alt=":)">'));
+		$this->assertEquals('[size=150]Big[/size]', $this->converter->toBBCode('<span style="font-size: 150%">Big</span>'));
+		$this->assertEquals('[size=150]Px[/size]', $this->converter->toBBCode('<span style="font-size: 18px">Px</span>'));
+		$this->assertEquals('[align=center]Mid[/align]', $this->converter->toBBCode('<p style="text-align: center">Mid</p>'));
+		$this->assertEquals('[align=center][h1]H[/h1][/align]', $this->converter->toBBCode('<h1 style="text-align: center">H</h1>'));
+		$this->assertEquals('[sup]2[/sup][sub]n[/sub]', $this->converter->toBBCode('<sup>2</sup><sub>n</sub>'));
+		$this->assertEquals('[quote]Plain[/quote]', $this->converter->toBBCode('<blockquote>Plain</blockquote>'));
+		$this->assertEquals('[code]raw[/code]', $this->converter->toBBCode('<pre>raw</pre>'));
+		$this->assertEquals('[code]box[/code]', $this->converter->toBBCode('<div class="codebox"><p>Code</p><pre><code>box</code></pre></div>'));
+		$this->assertEquals('[align=justify]divtext[/align]', $this->converter->toBBCode('<div style="text-align: justify">divtext</div>'));
+		$this->assertEquals("[list=I][*]One\n[/list]", $this->converter->toBBCode('<ol type="I"><li>One</li></ol>'));
+
+		// Trusted XML flag with invalid XML returns empty string
+		$this->assertEquals('', $this->converter->toHtml('<r><unclosed>', true));
+	}
 }
