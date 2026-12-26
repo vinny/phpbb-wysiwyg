@@ -34,6 +34,11 @@ class v100_install_data_test extends \phpbb_test_case
 
 	public function test_depends_on()
 	{
+		if (!class_exists('\phpbb\db\migration\container_aware_migration'))
+		{
+			$this->markTestSkipped('container_aware_migration is not available in this test runner.');
+		}
+
 		$this->assertEquals(
 			['\vinny\wysiwyg\migrations\v100_install_schema'],
 			\vinny\wysiwyg\migrations\v100_install_data::depends_on()
