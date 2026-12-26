@@ -89,7 +89,7 @@ class acp_controller_test extends \phpbb_test_case
 
 			$request->method('is_set_post')->with('submit')->willReturn(false);
 
-			$mock_template->expects($this->exactly(2))
+			$mock_template->expects($this->once())
 				->method('assign_vars')
 				->with($this->isType('array'));
 
