@@ -1,0 +1,60 @@
+[
+	{
+		"name": "headings_h1_to_h4",
+		"xml": "<r><H1>One</H1><H2>Two</H2><H3>Three</H3><H4>Four</H4></r>",
+		"expected_html_contains": [
+			"<h1 data-bbcode=\"h1\">One</h1>",
+			"<h2 data-bbcode=\"h2\">Two</h2>",
+			"<h3 data-bbcode=\"h3\">Three</h3>",
+			"<h4 data-bbcode=\"h4\">Four</h4>"
+		],
+		"expected_bbcode": "[h1]One[/h1]\n[h2]Two[/h2]\n[h3]Three[/h3]\n[h4]Four[/h4]"
+	},
+	{
+		"name": "align_center_and_right_block",
+		"xml": "<r><ALIGN align=\"center\">Centered</ALIGN><ALIGN align=\"right\"><H2>Right</H2></ALIGN></r>",
+		"expected_html_contains": ["text-align: center;", "text-align: right;"],
+		"expected_bbcode": "[align=center]Centered[/align]\n[align=right][h2]Right[/h2][/align]"
+	},
+	{
+		"name": "quote_plain_and_with_metadata",
+		"xml": "<r><QUOTE author=\"Vinny\" post_id=\"123\" time=\"1700000000\" user_id=\"2\">Quoted text</QUOTE></r>",
+		"expected_html_contains": ["<blockquote", "Vinny", "Quoted text"],
+		"expected_bbcode_contains": ["[quote=", "Vinny", "post_id=123", "time=1700000000", "user_id=2", "Quoted text", "[/quote]"]
+	},
+	{
+		"name": "code_block_without_onclick",
+		"xml": "<r><CODE>echo 1;</CODE></r>",
+		"expected_html_contains": ["echo 1;"],
+		"expected_html_excludes": ["onclick="],
+		"expected_bbcode": "[code]echo 1;[/code]"
+	},
+	{
+		"name": "list_ordered_upper_roman",
+		"xml": "<r><LIST type=\"upper-roman\"><LI>First</LI><LI>Second</LI></LIST></r>",
+		"expected_html_contains": ["<ol type=\"I\" data-bbcode=\"list\" data-bbcode-val=\"I\">", "<li>First</li>", "<li>Second</li>"],
+		"expected_bbcode": "[list=I][*]First\n[*]Second\n[/list]"
+	},
+	{
+		"name": "list_bullet",
+		"xml": "<r><LIST><LI>Alpha</LI><LI>Beta</LI></LIST></r>",
+		"expected_html_contains": ["<ul data-bbcode=\"list\">", "<li>Alpha</li>", "<li>Beta</li>"],
+		"expected_bbcode": "[list][*]Alpha\n[*]Beta\n[/list]"
+	},
+	{
+		"name": "table_basic",
+		"xml": "<r><TABLE><TR><TD>A</TD><TD>B</TD></TR></TABLE></r>",
+		"expected_html_contains": ["<table data-bbcode=\"table\">", "<tr data-bbcode=\"tr\">", "<td data-bbcode=\"td\">A</td>", "<td data-bbcode=\"td\">B</td>"],
+		"expected_bbcode": "[table][tr][td]A[/td][td]B[/td][/tr][/table]"
+	},
+	{
+		"name": "spoiler_and_attachment_and_hr",
+		"xml": "<r><SPOILER>Hidden</SPOILER><ATTACHMENT id=\"0\">file.txt</ATTACHMENT><HR /></r>",
+		"expected_html_contains": [
+			"<details data-bbcode=\"spoiler\"><summary>Spoiler</summary>Hidden</details>",
+			"data-bbcode=\"attachment\" data-bbcode-val=\"0\" data-filename=\"file.txt\"",
+			"<hr data-bbcode=\"hr\">"
+		],
+		"expected_bbcode_contains": ["[spoiler]Hidden[/spoiler]", "[attachment=0]file.txt[/attachment]", "[hr]"]
+	}
+]

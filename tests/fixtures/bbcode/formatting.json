@@ -1,0 +1,45 @@
+[
+	{
+		"name": "bold_italic_underline_strike",
+		"xml": "<r><B>Bold</B> <I>Italic</I> <U>Under</U> <S>Strike</S></r>",
+		"expected_html_contains": ["<strong>Bold</strong>", "<em>Italic</em>", "<u>Under</u>", "<s>Strike</s>"],
+		"expected_bbcode": "[b]Bold[/b] [i]Italic[/i] [u]Under[/u] [s]Strike[/s]"
+	},
+	{
+		"name": "highlight_sup_sub",
+		"xml": "<r><HIGHLIGHT>Marked</HIGHLIGHT> <SUP>2</SUP> <SUB>n</SUB></r>",
+		"expected_html_contains": ["<mark data-bbcode=\"highlight\">Marked</mark>", "<sup data-bbcode=\"sup\">2</sup>", "<sub data-bbcode=\"sub\">n</sub>"],
+		"expected_bbcode": "[highlight]Marked[/highlight] [sup]2[/sup] [sub]n[/sub]"
+	},
+	{
+		"name": "color_rgb_normalized_to_hex",
+		"xml": "<r><COLOR color=\"rgb(255, 0, 0)\">Red</COLOR></r>",
+		"expected_html_contains": ["<span style=\"color: #ff0000\">Red</span>"],
+		"expected_html_excludes": ["data-bbcode=\"color\"", "&quot;"],
+		"expected_bbcode": "[color=#ff0000]Red[/color]"
+	},
+	{
+		"name": "color_hex_and_named",
+		"xml": "<r><COLOR color=\"#ff00aa\">Pink</COLOR> <COLOR color=\"navy\">Navy</COLOR></r>",
+		"expected_html_contains": ["#ff00aa", "color: navy"],
+		"expected_bbcode": "[color=#ff00aa]Pink[/color] [color=navy]Navy[/color]"
+	},
+	{
+		"name": "size_percentage",
+		"xml": "<r><SIZE size=\"150\">Large</SIZE></r>",
+		"expected_html_contains": ["150%", "Large"],
+		"expected_bbcode": "[size=150]Large[/size]"
+	},
+	{
+		"name": "url_auto_and_labeled",
+		"xml": "<r><URL url=\"https://example.com\">https://example.com</URL> <URL url=\"https://example.org\">Example</URL></r>",
+		"expected_html_contains": ["href=\"https://example.com\"", "href=\"https://example.org\""],
+		"expected_bbcode": "[url]https://example.com[/url] [url=https://example.org]Example[/url]"
+	},
+	{
+		"name": "image_basic",
+		"xml": "<r><IMG src=\"https://example.com/pic.png\">https://example.com/pic.png</IMG></r>",
+		"expected_html_contains": ["<img", "src=\"https://example.com/pic.png\""],
+		"expected_bbcode": "[img]https://example.com/pic.png[/img]"
+	}
+]
