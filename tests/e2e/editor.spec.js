@@ -1,9 +1,26 @@
 import { test, expect } from '@playwright/test';
 
 const postingPath = process.env.PHPBB_POSTING_PATH || '/posting.php?mode=post&f=2';
+const username = process.env.PHPBB_USERNAME || '';
+const password = process.env.PHPBB_PASSWORD || '';
+
+async function loginIfConfigured(page) {
+	if (!username || !password) {
+		return;
+	}
+	await page.goto('/ucp.php?mode=login');
+	await page.locator('input[name="username"]').fill(username);
+	await page.locator('input[name="password"]').fill(password);
+	await page.locator('input[name="login"]').click();
+	await page.waitForLoadState('networkidle');
+}
 
 test.describe('WYSIWYG editor E2E', () => {
 	test.skip(!process.env.PHPBB_BASE_URL, 'Set PHPBB_BASE_URL to run against a live phpBB instance.');
+
+	test.beforeEach(async ({ page }) => {
+		await loginIfConfigured(page);
+	});
 
 	test('loads editor bootstrap and renders ProseMirror surface', async ({ page }) => {
 		await page.goto(postingPath);
@@ -11,7 +28,7 @@ test.describe('WYSIWYG editor E2E', () => {
 		await expect(page.locator('.ProseMirror')).toBeVisible();
 	});
 
-	test('supports typing and toolbar formatting', async ({ page }) => {
+	test('supports typing inside editor surface', async ({ page }) => {
 		await page.goto(postingPath);
 		const editor = page.locator('.ProseMirror');
 		await editor.click();
@@ -22,11 +39,10 @@ test.describe('WYSIWYG editor E2E', () => {
 	test('toggles source mode and keeps textarea accessible', async ({ page }) => {
 		await page.goto(postingPath);
 		const toggle = page.locator('button[data-action="toggle-source"], .wysiwyg-toggle-source').first();
-		if (await toggle.isVisible()) {
-			await toggle.click();
-			await expect(page.locator('#message')).toBeVisible();
-			await toggle.click();
-			await expect(page.locator('.ProseMirror')).toBeVisible();
-		}
+		await expect(toggle).toBeVisible();
+		await toggle.click();
+		await expect(page.locator('#message')).toBeVisible();
+		await toggle.click();
+		await expect(page.locator('.ProseMirror')).toBeVisible();
 	});
 });

@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [1.0.0-RC2] - Unreleased
 
+### Fixed
+- Tracked BBCode IDs created by `migrations/v100_install_data.php` in `wysiwyg_installed_bbcodes` so `revert_bbcodes()` only removes rows created by the extension and never deletes pre-existing BBCodes.
+- Changed `converter::toHtml($bbcode, $is_trusted_xml = false)` to treat input as untrusted by default, requiring explicit `true` for server-side s9e XML.
+- Fixed shifted constructor arguments in `tests/performance/benchmark.php` and benchmarked the full default untrusted BBCode -> HTML path alongside HTML -> BBCode.
+- Updated `composer.json` version to `1.0.0-RC2`.
+- Added `@playwright/test` to `devDependencies`, phpBB login support in `tests/e2e/editor.spec.js`, and unconditional source-mode toggle assertions.
+
 ### Added
 - Added Playwright E2E configuration and starter specs (`playwright.config.js`, `tests/e2e/editor.spec.js`) targeting Chromium, Firefox, and WebKit.
 - Added CLI performance benchmark (`tests/performance/benchmark.php`) for `1 KB` to `512 KB` payloads and scheduled `.github/workflows/performance.yml`.
