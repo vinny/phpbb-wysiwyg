@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC1] - 2026-12-25
 
 ### Fixed
+- Resolved SonarCloud findings: switched BBCode fingerprint hash from `md5` to `sha256`, replaced regex attribute parsing with a linear scanner, switched to `Number.parseInt`/`Number.isNaN`, fixed `Mod-Enter` shortcut return value, added `aria-label` to hidden initial textarea and ACP submit/reset inputs, pinned `test-framework` action by SHA, and added `--ignore-scripts` to `npm ci`.
+- Added SonarCloud workflow, `sonar-project.properties`, and maintainability badge in `README.md`.
 - Hidden native color palette (`#colour_palette`, `#color_palette_placeholder`), `.bbcode-status`, and ACP BBCode options line while collapsing the reserved 90px palette gutter in ACP forms (restored automatically when toggling to source mode).
 - Fixed editor not appearing on ACP pages (including extension ACP modules and numeric module IDs) by removing the overly strict module allowlist in `on_adm_page_header`.
 - Fixed duplicate `list` items (empty bullets / skipped numbers) caused by double newlines from TipTap `<p>` wrappers inside `<li>`.
