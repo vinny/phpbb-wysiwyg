@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [1.0.0-RC1] - 2026-12-25
+
+### Fixed
+- Resolved SonarCloud findings: switched BBCode fingerprint hash from `md5` to `sha256`, replaced regex attribute parsing with a linear scanner, switched to `Number.parseInt`/`Number.isNaN`, fixed `Mod-Enter` shortcut return value, added `aria-label` to hidden initial textarea and ACP submit/reset inputs, pinned `test-framework` action by SHA, and added `--ignore-scripts` to `npm ci`.
+- Added SonarCloud workflow, `sonar-project.properties`, and maintainability badge in `README.md`.
+- Hidden native color palette (`#colour_palette`, `#color_palette_placeholder`), `.bbcode-status`, and ACP BBCode options line while collapsing the reserved 90px palette gutter in ACP forms (restored automatically when toggling to source mode).
+- Fixed editor not appearing on ACP pages (including extension ACP modules and numeric module IDs) by removing the overly strict module allowlist in `on_adm_page_header`.
+- Fixed duplicate `list` items (empty bullets / skipped numbers) caused by double newlines from TipTap `<p>` wrappers inside `<li>`.
+- Fixed extra blank lines appearing in the editor after clicking Preview (removed redundant whitespace nodes between block tags, skipped structural newlines around `<LIST>` and `<br/>`, emitted empty `<p></p>` without `<br>` so ProseMirror does not create a `HardBreak`, and removed bottom margin on editor paragraphs).
+- Fixed pasted inline `[c]` code converting into block `[code]` boxes.
+- Fixed `[color]` duplicating/accumulating when changing the color of already-colored text and normalized `rgb()`/`rgba()` colors to hex so phpBB does not escape quotes as `&quot;`.
+- Removed duplicate `ALIGN` switch case in `converter.php` so text alignment maps properly to paragraphs and blocks inside TipTap.
+- Added `HIGHLIGHT` (`<mark>`) and table header (`<th>`) conversion support between TipTap and BBCode.
+- Removed unreachable dead code branches in `converter.php` (`br`, `details`, and duplicate `attachment` handling).
+- Fixed `align=` detection and deletion in `v100_install_data.php`, reversed `revert_data()` module removal order, switched to `NUM_CORE_BBCODES`, checked `BBCODE_LIMIT`, and invalidated SQL/text formatter caches after BBCode changes.
+- Decoded HTML entities in PM compose messages before s9e parsing to prevent double-encoding when quoting or editing private messages.
+- Fixed duplicate global `document` click/keydown listeners accumulating when multiple editors are initialized on the same page.
+- Configured `TableHeader` with `data-bbcode="td"` so header cells convert cleanly to BBCode.
+
+### Security
+- Replaced regex-based HTML preview sanitization in `opaque_bbcode_codec.php` with `DOMDocument` (`LIBXML_NONET`), stripping dangerous tags (`script`, `style`, `iframe`, `object`, `embed`, `applet`, `base`, `meta`, `link`, `form`, `svg`, `math`), `on*` handlers, `srcdoc`, and unsafe URI schemes.
+- Aligned client-side `sanitizePreviewHtml()` with the stricter tag and URL allowlist rules.
+- Added `LIBXML_NONET` to `DOMDocument::loadHTML()`.
+- Escaped backslashes and quotes in BBCode attributes via `quoteBBCodeAttr()`, cast quote metadata (`post_id`, `time`, `user_id`) to integers, and rejected unsafe/malformed link URLs.
+- Removed inline `onclick` handler from editor `codebox` markup for CSP compatibility.
+- Removed legacy v1 fallback from `core.text_formatter_s9e_parse_before`.
+
+### Performance & phpBB Standards
+- Injected `@language` and `@auth` into `main_listener` and loaded `common.php` on demand instead of globally in `core.user_setup`.
+- Skipped Quick Reply asset/data preparation on `viewtopic` when Quick Reply is disabled or the user lacks `f_reply` permission.
+- Scoped `on_adm_page_header` to ACP modules that render posting buttons.
+- Extracted shared editor bootstrap markup into `styles/all/template/wysiwyg_bootstrap.html` using `hidden`.
+- Modernized `adm/style/acp_wysiwyg_body.html` to lowercase Twig and HTML5.
+- Enabled `EPV: '1'` in CI and added automatic release workflow for version bumps.
+- Extracted `controller/acp_controller.php` and simplified `acp/main_module.php` to match official phpBB extensions.
+- Split `language/en/acp_wysiwyg.php` from `language/en/info_acp_wysiwyg.php` so ACP form labels load only on the settings page.
+- Switched `v100_install_data.php` to `container_aware_migration` and switched `main_listener` to `@routing.helper`.
+- Updated `composer.json` to `1.0.0-RC1` with `soft-require` upper bound (`>=3.3.0,<4.0.0@dev`) and updated `README.md` installation instructions to link to Releases.
+- Added `data-ajax="true"` to the ACP settings form.
+
+### UI & Accessibility
+- Consolidated CSS colors, shadows, and monospace font into `:root` tokens with automatic dark mode (`prefers-color-scheme: dark`).
+- Added `:focus-visible` outlines, `prefers-reduced-motion: reduce` fallback, disabled button styles, and larger touch targets on coarse pointers.
+- Replaced `transition: all`, `calc(100vw - 20px)`, and duplicate table/details CSS rules.
+- Updated color grid to `minmax(0, 1fr)` and replaced native `window.prompt()` / `window.alert()` dialogs with styled modal and inline footer notices.

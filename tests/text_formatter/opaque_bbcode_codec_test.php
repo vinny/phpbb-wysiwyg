@@ -71,4 +71,27 @@ class opaque_bbcode_codec_test extends \phpbb_test_case
 		$extracted = $this->codec->extractSourceFromNode($element);
 		$this->assertEquals('[custom]hello[/custom]', $extracted);
 	}
+
+	public function test_sanitizeRenderedHtml_blocks_dangerous_markup()
+	{
+		$dirty = '<div onclick="alert(1)" style="color:red">Safe</div>'
+			. '<script>alert(1)</script>'
+			. '<style>body{display:none}</style>'
+			. '<iframe srcdoc="<script>alert(1)</script>"></iframe>'
+			. '<svg onload="alert(1)"></svg>'
+			. '<a href="&#106;avascript:alert(1)">Link</a>'
+			. '<a href="https://example.com">Ok</a>';
+
+		$clean = $this->codec->sanitizeRenderedHtml($dirty);
+
+		$this->assertStringContainsString('Safe', $clean);
+		$this->assertStringContainsString('https://example.com', $clean);
+		$this->assertFalse(strpos($clean, '<script') !== false);
+		$this->assertFalse(strpos($clean, '<style') !== false);
+		$this->assertFalse(strpos($clean, '<iframe') !== false);
+		$this->assertFalse(strpos($clean, '<svg') !== false);
+		$this->assertFalse(strpos($clean, 'onclick') !== false);
+		$this->assertFalse(strpos($clean, 'javascript:') !== false);
+		$this->assertStringContainsString('href="#"', $clean);
+	}
 }

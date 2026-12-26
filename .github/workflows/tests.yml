@@ -1,25 +1,33 @@
 name: Tests
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
       - main
       - master
+      - '1.0.0-RC*'
       - dev/*
   pull_request:
     branches:
       - main
       - master
+      - '1.0.0-RC*'
       - dev/*
 
 jobs:
   call-tests:
     name: Extension tests
-    uses: phpbb-extensions/test-framework/.github/workflows/tests.yml@3.3.x
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: phpbb-extensions/test-framework/.github/workflows/tests.yml@43072d21fe930a817ad7e625a7e1a7f6d025d6b0 # 3.3.x
     with:
       EXTNAME: vinny/wysiwyg
       RUN_COMPOSER_INSTALL: '1'
-      EPV: '0'
+      EPV: '1'
       RUN_FUNCTIONAL_TESTS: '0'
 
   frontend-lint:
@@ -32,12 +40,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Run JS & CSS Linters
         run: npm run lint
-

@@ -61,6 +61,19 @@ class DummyAuth
 	}
 }
 
+class DummyLanguage
+{
+	public $loaded_langs = [];
+	public function add_lang($lang_set, $ext = '')
+	{
+		$this->loaded_langs[] = [$ext, $lang_set];
+	}
+	public function lang($key)
+	{
+		return $key;
+	}
+}
+
 class DummyHelper
 {
 	public function route($route, $params = [])
@@ -78,6 +91,7 @@ class main_listener_test extends \phpbb_test_case
 	protected $user;
 	protected $template;
 	protected $helper;
+	protected $language;
 	protected $original_user;
 
 	public function setUp(): void
@@ -100,6 +114,7 @@ class main_listener_test extends \phpbb_test_case
 		$this->template = new DummyTemplate();
 
 		$this->helper = new DummyHelper();
+		$this->language = new DummyLanguage();
 
 		$this->listener = new \vinny\wysiwyg\event\main_listener(
 			$this->request,
@@ -107,7 +122,8 @@ class main_listener_test extends \phpbb_test_case
 			$this->config,
 			$this->user,
 			$this->template,
-			$this->helper
+			$this->helper,
+			$this->language
 		);
 	}
 
@@ -122,8 +138,8 @@ class main_listener_test extends \phpbb_test_case
 	public function test_getSubscribedEvents()
 	{
 		$events = \vinny\wysiwyg\event\main_listener::getSubscribedEvents();
-		$this->assertArrayHasKey('core.user_setup', $events);
-		$this->assertArrayHasKey('core.text_formatter_s9e_parse_before', $events);
+		$this->assertFalse(array_key_exists('core.user_setup', $events));
+		$this->assertFalse(array_key_exists('core.text_formatter_s9e_parse_before', $events));
 		$this->assertArrayHasKey('core.posting_modify_template_vars', $events);
 		$this->assertArrayHasKey('core.viewtopic_modify_page_title', $events);
 		$this->assertArrayHasKey('core.ucp_pm_compose_template', $events);
@@ -141,57 +157,47 @@ class main_listener_test extends \phpbb_test_case
 
 		$this->assertArrayHasKey('S_WYSIWYG_ENABLED', $this->template->vars);
 		$this->assertTrue($this->template->vars['S_WYSIWYG_ENABLED']);
+		$this->assertCount(1, $this->language->loaded_langs);
+		$this->assertEquals(['vinny/wysiwyg', 'common'], $this->language->loaded_langs[0]);
 	}
 
-	public function test_on_user_setup()
+	public function test_on_viewtopic_skips_when_quick_reply_disabled()
 	{
-		$event = new \phpbb\event\data([]);
-
-		$this->listener->on_user_setup($event);
-
-		$this->assertCount(1, $this->user->loaded_langs);
-		$this->assertEquals(['vinny/wysiwyg', 'common'], $this->user->loaded_langs[0]);
+		$this->config['allow_quick_reply'] = 0;
+		$listener = new \vinny\wysiwyg\event\main_listener(
+			$this->request,
+			$this->converter,
+			$this->config,
+			$this->user,
+			$this->template,
+			$this->helper,
+			$this->language
+		);
+		$listener->on_viewtopic_modify_page_title(new \phpbb\event\data([]));
+		$this->assertFalse(array_key_exists('S_WYSIWYG_ENABLED', $this->template->vars));
 	}
 
-	public function test_on_s9e_parse_before_wysiwyg_not_used()
+	public function test_on_ucp_pm_compose_template_decodes_entities()
 	{
-		$this->request->vars['wysiwyg_used'] = 0;
-		$event = new \phpbb\event\data([
-			'text' => '[b]Hello[/b]',
-		]);
-
-		$this->listener->on_s9e_parse_before($event);
-
-		$this->assertEquals('[b]Hello[/b]', $event['text']);
-	}
-
-	public function test_on_s9e_parse_before_wysiwyg_used()
-	{
-		$this->request->vars['wysiwyg_used'] = 1;
-		$this->request->vars['wysiwyg_version'] = 0;
-		$this->converter->bbcodeToReturn = '[b]Hello[/b]';
-		$event = new \phpbb\event\data([
-			'text' => '<strong>Hello</strong>',
-		]);
-
-		$this->listener->on_s9e_parse_before($event);
-
-		$this->assertEquals('[b]Hello[/b]', $event['text']);
-	}
-
-	public function test_on_s9e_parse_before_wysiwyg_v2()
-	{
-		// In v2, client exported BBCode before submit and marked wysiwyg_version=2
-		$this->request->vars['wysiwyg_used'] = 1;
-		$this->request->vars['wysiwyg_version'] = 2;
-		$event = new \phpbb\event\data([
-			'text' => '[pair left=1 right=2]hello[/pair]',
-		]);
-
-		$this->listener->on_s9e_parse_before($event);
-
-		// Event text must NOT be touched or converted because it is already BBCode
-		$this->assertEquals('[pair left=1 right=2]hello[/pair]', $event['text']);
+		$captured = null;
+		$converter = new class($captured) {
+			private $ref;
+			public function __construct(&$ref) { $this->ref = &$ref; }
+			public function toHtml($text) { $this->ref = $text; return '<p>' . $text . '</p>'; }
+		};
+		$listener = new \vinny\wysiwyg\event\main_listener(
+			$this->request,
+			$converter,
+			$this->config,
+			$this->user,
+			$this->template,
+			$this->helper,
+			$this->language
+		);
+		$listener->on_ucp_pm_compose_template(new \phpbb\event\data([
+			'template_ary' => ['MESSAGE' => '[quote=&quot;Vinny&quot;]A &amp; B[/quote]'],
+		]));
+		$this->assertEquals('[quote="Vinny"]A & B[/quote]', $captured);
 	}
 
 	public function test_on_posting_modify_template_vars()

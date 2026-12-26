@@ -90,7 +90,7 @@ class custom_bbcode_catalog
 
 				$is_block = $this->detectIsBlock($tpl);
 				$schema = $this->parseMatch($match, $tpl, $clean_tag);
-				$fingerprint = md5($clean_tag . '|' . $match . '|' . $tpl);
+				$fingerprint = hash('sha256', $clean_tag . '|' . $match . '|' . $tpl);
 
 				$entry = [
 					'id'                 => (int) $row['bbcode_id'],

@@ -72,8 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	const htmlToBbcodeUrl = container ? container.getAttribute('data-html-to-bbcode-url') : '';
 	const bbcodeToHtmlUrl = container ? container.getAttribute('data-bbcode-to-html-url') : '';
 	const allowToggleGlobal = container ? (container.getAttribute('data-toggle-enabled') === '1') : true;
-	const minChars = container ? parseInt(container.getAttribute('data-min-chars') || '1', 10) : 1;
-	const maxChars = container ? parseInt(container.getAttribute('data-max-chars') || '0', 10) : 0;
+	const minChars = container ? Number.parseInt(container.getAttribute('data-min-chars') || '1', 10) : 1;
+	const maxChars = container ? Number.parseInt(container.getAttribute('data-max-chars') || '0', 10) : 0;
 
 	let customBbcodes = [];
 	if (container) {
@@ -435,7 +435,31 @@ document.addEventListener('DOMContentLoaded', () => {
 		const charCountEl = document.createElement('span');
 		charCountEl.className = 'wysiwyg-char-count';
 		charCountEl.textContent = lang('WYSIWYG_CHARACTERS').replace('%d', '0');
+		const noticeEl = document.createElement('div');
+		noticeEl.className = 'wysiwyg-notice';
+		noticeEl.setAttribute('role', 'alert');
+		noticeEl.hidden = true;
+		footerEl.appendChild(noticeEl);
 		footerEl.appendChild(charCountEl);
+
+		let noticeTimer = null;
+		function showEditorNotice(message) {
+			noticeEl.textContent = message;
+			noticeEl.hidden = false;
+			if (noticeTimer) clearTimeout(noticeTimer);
+			noticeTimer = setTimeout(() => {
+				noticeEl.hidden = true;
+			}, 6000);
+		}
+
+		function clearEditorNotice() {
+			if (noticeTimer) {
+				clearTimeout(noticeTimer);
+				noticeTimer = null;
+			}
+			noticeEl.hidden = true;
+			noticeEl.textContent = '';
+		}
 
 		wrapper.appendChild(toolbarEl);
 		if (customBbcodesRow) {
@@ -691,13 +715,13 @@ document.addEventListener('DOMContentLoaded', () => {
 			},
 			parseHTML() {
 				return [
-					{ tag: 'span[data-bbcode]' },
+					{ tag: 'span[data-bbcode]:not([data-bbcode="color"]):not([data-bbcode="size"]):not([data-bbcode="align"]):not([data-bbcode="highlight"])' },
 					{ tag: 'span[data-custom-bbcode]' },
 					{ tag: 'code[data-bbcode]' },
 					{ tag: 'code[data-custom-bbcode]' },
 					{ tag: 'b[data-bbcode]' },
 					{ tag: 'b[data-custom-bbcode]' },
-					{ tag: 'mark[data-bbcode]' },
+					{ tag: 'mark[data-bbcode]:not([data-bbcode="highlight"])' },
 					{ tag: 'mark[data-custom-bbcode]' },
 					{ tag: 'font[data-bbcode]' },
 					{ tag: 'a[data-bbcode]' },
@@ -760,18 +784,41 @@ document.addEventListener('DOMContentLoaded', () => {
 			if (!html || typeof html !== 'string') return '';
 			try {
 				const parsed = new window.DOMParser().parseFromString(html, 'text/html');
-				const blocked = parsed.body.querySelectorAll('script, object, embed, applet, base, meta, link');
+				const blocked = parsed.body.querySelectorAll('script, style, iframe, object, embed, applet, base, meta, link, form, svg, math');
 				blocked.forEach(el => el.remove());
 
 				parsed.body.querySelectorAll('*').forEach(el => {
 					Array.from(el.attributes).forEach(attr => {
 						const name = attr.name.toLowerCase();
 						const val = attr.value.trim();
-						if (name.startsWith('on')) {
+						if (name.startsWith('on') || name === 'srcdoc') {
 							el.removeAttribute(attr.name);
-						} else if (['href', 'src', 'action', 'formaction', 'xlink:href'].includes(name)) {
-							if (/^(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/i.test(val)) {
+						} else if (['href', 'src', 'action', 'formaction', 'xlink:href', 'poster'].includes(name)) {
+							if (!val) return;
+							const isRelative = val.startsWith('/') || val.startsWith('#') || val.startsWith('?') || val.startsWith('./') || val.startsWith('../');
+							const isSafeScheme = /^(?:https?|mailto):/i.test(val);
+							const normalized = Array.from(val).filter(ch => ch.charCodeAt(0) > 32).join('');
+							const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(normalized);
+							if (!isRelative && hasScheme && !isSafeScheme) {
 								el.setAttribute(attr.name, '#');
+							}
+						} else if (name === 'style') {
+							const styleCompact = val.toLowerCase().replace(/\s+/g, '');
+							if (
+								styleCompact.includes('expression(') ||
+								styleCompact.includes('javascript:') ||
+								styleCompact.includes('vbscript:') ||
+								styleCompact.includes('url(javascript:') ||
+								styleCompact.includes('url("javascript:') ||
+								styleCompact.includes("url('javascript:") ||
+								styleCompact.includes('url(vbscript:') ||
+								styleCompact.includes('url("vbscript:') ||
+								styleCompact.includes("url('vbscript:") ||
+								styleCompact.includes('url(data:') ||
+								styleCompact.includes('url("data:') ||
+								styleCompact.includes("url('data:")
+							) {
+								el.removeAttribute(attr.name);
 							}
 						}
 					});
@@ -916,13 +963,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
 			if (Array.isArray(schema.attributes) && schema.attributes.length > 0) {
 				const parsedAttrs = {};
-				const attrRe = /([a-zA-Z0-9_-]+)=(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s\]]+))/g;
-				let am;
-				while ((am = attrRe.exec(rawAttrsStr)) !== null) {
-					const attrVal = am[2] !== undefined
-						? am[2].replace(/\\([\\"])/g, '$1')
-						: (am[3] !== undefined ? am[3].replace(/\\([\\'])/g, '$1') : (am[4] || ''));
-					parsedAttrs[am[1].toLowerCase()] = attrVal;
+				// Linear attribute scanner avoids regex backtracking (S8786 / ReDoS)
+				let idx = 0;
+				const len = rawAttrsStr.length;
+				while (idx < len) {
+					while (idx < len && /\s/.test(rawAttrsStr[idx])) idx++;
+					const nameStart = idx;
+					while (idx < len && /[a-zA-Z0-9_-]/.test(rawAttrsStr[idx])) idx++;
+					if (idx === nameStart || idx >= len || rawAttrsStr[idx] !== '=') {
+						while (idx < len && !/\s/.test(rawAttrsStr[idx])) idx++;
+						continue;
+					}
+					const attrName = rawAttrsStr.slice(nameStart, idx).toLowerCase();
+					idx++; // skip '='
+					let attrVal = '';
+					if (idx < len && (rawAttrsStr[idx] === '"' || rawAttrsStr[idx] === "'")) {
+						const quote = rawAttrsStr[idx++];
+						while (idx < len && rawAttrsStr[idx] !== quote) {
+							if (rawAttrsStr[idx] === '\\' && idx + 1 < len) {
+								idx++;
+							}
+							attrVal += rawAttrsStr[idx++];
+						}
+						if (idx < len && rawAttrsStr[idx] === quote) idx++;
+					} else {
+						const valStart = idx;
+						while (idx < len && !/[\s\]]/.test(rawAttrsStr[idx])) idx++;
+						attrVal = rawAttrsStr.slice(valStart, idx);
+					}
+					parsedAttrs[attrName] = attrVal;
 				}
 				for (const attr of schema.attributes) {
 					if (Object.prototype.hasOwnProperty.call(parsedAttrs, attr.name)) {
@@ -974,6 +1043,110 @@ document.addEventListener('DOMContentLoaded', () => {
 				return res.json();
 			})
 			.then(data => (data && typeof data.html === 'string') ? data.html : '');
+		}
+
+		// Reusable styled URL modal (replaces native window.prompt for links and images)
+		function openUrlModal({ title, initialValue = '', placeholder = 'https://', allowEmpty = false, onConfirm }) {
+			const backdrop = document.createElement('div');
+			backdrop.className = 'wysiwyg-modal-backdrop';
+			backdrop.setAttribute('role', 'dialog');
+			backdrop.setAttribute('aria-modal', 'true');
+			backdrop.setAttribute('aria-label', title);
+
+			const modal = document.createElement('div');
+			modal.className = 'wysiwyg-modal';
+
+			const header = document.createElement('div');
+			header.className = 'wysiwyg-modal-header';
+
+			const titleEl = document.createElement('h4');
+			titleEl.className = 'wysiwyg-modal-title';
+			titleEl.textContent = title;
+			header.appendChild(titleEl);
+
+			const closeBtn = document.createElement('button');
+			closeBtn.type = 'button';
+			closeBtn.className = 'wysiwyg-modal-close';
+			closeBtn.setAttribute('aria-label', lang('WYSIWYG_MODAL_CANCEL'));
+			closeBtn.textContent = '×';
+			header.appendChild(closeBtn);
+			modal.appendChild(header);
+
+			const body = document.createElement('div');
+			body.className = 'wysiwyg-modal-body';
+
+			const field = document.createElement('div');
+			field.className = 'wysiwyg-modal-field';
+
+			const input = document.createElement('input');
+			input.type = 'url';
+			input.className = 'wysiwyg-modal-input';
+			input.placeholder = placeholder;
+			input.value = initialValue || '';
+			field.appendChild(input);
+			body.appendChild(field);
+			modal.appendChild(body);
+
+			const footer = document.createElement('div');
+			footer.className = 'wysiwyg-modal-footer';
+
+			const cancelBtn = document.createElement('button');
+			cancelBtn.type = 'button';
+			cancelBtn.className = 'wysiwyg-modal-btn wysiwyg-modal-btn--secondary';
+			cancelBtn.textContent = lang('WYSIWYG_MODAL_CANCEL');
+
+			const submitBtn = document.createElement('button');
+			submitBtn.type = 'button';
+			submitBtn.className = 'wysiwyg-modal-btn wysiwyg-modal-btn--primary';
+			submitBtn.textContent = lang('WYSIWYG_MODAL_INSERT');
+
+			footer.appendChild(cancelBtn);
+			footer.appendChild(submitBtn);
+			modal.appendChild(footer);
+			backdrop.appendChild(modal);
+
+			function closeModal() {
+				document.removeEventListener('keydown', onKeyDown);
+				backdrop.remove();
+			}
+
+			function confirmModal() {
+				const value = input.value.trim();
+				if (value === '' && !allowEmpty) {
+					closeModal();
+					return;
+				}
+				closeModal();
+				if (typeof onConfirm === 'function') {
+					onConfirm(value);
+				}
+			}
+
+			function onKeyDown(e) {
+				if (e.key === 'Escape') {
+					e.preventDefault();
+					closeModal();
+				} else if (e.key === 'Enter') {
+					e.preventDefault();
+					confirmModal();
+				}
+			}
+
+			closeBtn.addEventListener('click', closeModal);
+			cancelBtn.addEventListener('click', closeModal);
+			submitBtn.addEventListener('click', confirmModal);
+			backdrop.addEventListener('click', (e) => {
+				if (e.target === backdrop) {
+					closeModal();
+				}
+			});
+			document.addEventListener('keydown', onKeyDown);
+
+			document.body.appendChild(backdrop);
+			setTimeout(() => {
+				input.focus();
+				input.select();
+			}, 0);
 		}
 
 		// Dynamic modal for inserting or editing any Custom BBCode (all phpBB 3.3 / s9e token types)
@@ -1376,7 +1549,7 @@ document.addEventListener('DOMContentLoaded', () => {
 					}
 
 					const editorView = props.view || (props.editor && props.editor.view);
-					if (editorView && (typeof pos !== 'number' || isNaN(pos) || pos < 0)) {
+					if (editorView && (typeof pos !== 'number' || Number.isNaN(pos) || pos < 0)) {
 						editorView.state.doc.descendants((node, p) => {
 							if (node.attrs && node.attrs.payload === oldPayloadStr) {
 								pos = p;
@@ -1386,7 +1559,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						});
 					}
 
-					if (typeof pos === 'number' && !isNaN(pos) && pos >= 0 && editorView) {
+					if (typeof pos === 'number' && !Number.isNaN(pos) && pos >= 0 && editorView) {
 						const { state } = editorView;
 						const nodeAtPos = state.doc.nodeAt(pos);
 						const currentAttrs = (nodeAtPos && nodeAtPos.attrs) ? nodeAtPos.attrs : (currentNode.attrs || {});
@@ -1942,17 +2115,22 @@ document.addEventListener('DOMContentLoaded', () => {
 			addKeyboardShortcuts() {
 				return {
 					'Mod-k': () => {
-						const previousUrl = this.editor.getAttributes('link').href;
-						const url = window.prompt(lang('WYSIWYG_PROMPT_URL'), previousUrl);
-						if (url === null) return true;
-						if (url === '') {
-							this.editor.chain().focus().extendMarkRange('link').unsetLink().run();
-							return true;
-						}
-						const cleanUrl = sanitizeUrl(url);
-						if (cleanUrl) {
-							this.editor.chain().focus().extendMarkRange('link').setLink({ href: cleanUrl }).run();
-						}
+						const previousUrl = this.editor.getAttributes('link').href || '';
+						openUrlModal({
+							title: lang('WYSIWYG_LINK'),
+							initialValue: previousUrl,
+							allowEmpty: true,
+							onConfirm: (url) => {
+								if (url === '') {
+									this.editor.chain().focus().extendMarkRange('link').unsetLink().run();
+									return;
+								}
+								const cleanUrl = sanitizeUrl(url);
+								if (cleanUrl) {
+									this.editor.chain().focus().extendMarkRange('link').setLink({ href: cleanUrl }).run();
+								}
+							},
+						});
 						return true;
 					},
 					'Mod-Shift-7': () => this.editor.chain().focus().toggleOrderedList().run(),
@@ -1963,15 +2141,16 @@ document.addEventListener('DOMContentLoaded', () => {
 						if (!validateContentLength(this.editor, isSourceMode)) {
 							return true;
 						}
-						if (form) {
-							const submitBtn = form.querySelector('input[type="submit"][name="post"], input[type="submit"][name="submit"], button[type="submit"][name="post"]');
-							if (submitBtn) {
-								submitBtn.click();
-							} else if (typeof form.requestSubmit === 'function') {
-								form.requestSubmit();
-							} else {
-								form.submit();
-							}
+						if (!form) {
+							return false;
+						}
+						const submitBtn = form.querySelector('input[type="submit"][name="post"], input[type="submit"][name="submit"], button[type="submit"][name="post"]');
+						if (submitBtn) {
+							submitBtn.click();
+						} else if (typeof form.requestSubmit === 'function') {
+							form.requestSubmit();
+						} else {
+							form.submit();
 						}
 						return true;
 					},
@@ -2030,7 +2209,11 @@ document.addEventListener('DOMContentLoaded', () => {
 						'data-bbcode': 'td',
 					},
 				}),
-				TableHeader,
+				TableHeader.configure({
+					HTMLAttributes: {
+						'data-bbcode': 'td',
+					},
+				}),
 				CharacterCount.configure({
 					limit: null,
 				}),
@@ -2095,6 +2278,28 @@ document.addEventListener('DOMContentLoaded', () => {
 						const altMatch = imgTag.match(/\balt=["']([^"']+)["']/i);
 						return (altMatch && altMatch[1]) ? altMatch[1] : '';
 					});
+					// Normalize pasted rgb()/rgba() inline colors to hex so phpBB [color=#rrggbb] accepts them cleanly
+					cleaned = cleaned.replace(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)/gi, (_, r, g, b) => {
+						const toHex = (n) => Math.max(0, Math.min(255, Number.parseInt(n, 10))).toString(16).padStart(2, '0');
+						return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+					});
+					// Map standalone pasted <code> (not inside <pre>) to custom [c] BBCode when enabled
+					const inlineCodeDef = Array.isArray(customBbcodes) ? customBbcodes.find(c => c.tag === 'c') : null;
+					if (inlineCodeDef) {
+						try {
+							const parsedPaste = new window.DOMParser().parseFromString(cleaned, 'text/html');
+							const codeNodes = parsedPaste.body.querySelectorAll('code:not([data-bbcode])');
+							codeNodes.forEach(codeEl => {
+								if (!codeEl.closest('pre')) {
+									codeEl.setAttribute('data-bbcode', 'c');
+									codeEl.setAttribute('data-custom-bbcode', 'true');
+								}
+							});
+							cleaned = parsedPaste.body.innerHTML;
+						} catch {
+							// Keep cleaned HTML if DOMParser fails
+						}
+					}
 					return cleaned;
 				},
 				handleKeyDown: (view, event) => {
@@ -2229,6 +2434,7 @@ document.addEventListener('DOMContentLoaded', () => {
 				return false;
 			}
 
+			clearEditorNotice();
 			return true;
 		}
 
@@ -2241,7 +2447,7 @@ document.addEventListener('DOMContentLoaded', () => {
 					.replace(/%2\$d/g, minChars)
 					.replace(/%d/g, minChars);
 			}
-			window.alert(errorMsg);
+			showEditorNotice(errorMsg);
 		}
 
 		function showMaxLengthError(currentCount) {
@@ -2253,7 +2459,7 @@ document.addEventListener('DOMContentLoaded', () => {
 					.replace(/%2\$d/g, maxChars)
 					.replace(/%d/g, maxChars);
 			}
-			window.alert(errorMsg);
+			showEditorNotice(errorMsg);
 		}
 
 		if (form && !form.dataset.wysiwygSubmitHooked) {
@@ -2347,26 +2553,29 @@ document.addEventListener('DOMContentLoaded', () => {
 							submitter.disabled = false;
 						}
 						console.error('WYSIWYG BBCode export failed:', err);
-						window.alert(lang('WYSIWYG_EXPORT_ERROR'));
+						showEditorNotice(lang('WYSIWYG_EXPORT_ERROR'));
 					});
 			});
 		}
 
-		// Unified registry for Tiptap standard dropdown menus
+		// Register this editor's menu closer with a single global document listener (avoids duplicates)
 		const activeDropdowns = [];
 		function closeAllMenus() {
 			activeDropdowns.forEach(d => d.close());
 		}
 
-		// Close menus on outside click or Escape key
-		document.addEventListener('click', () => {
-			closeAllMenus();
-		});
-		document.addEventListener('keydown', (e) => {
-			if (e.key === 'Escape') {
-				closeAllMenus();
-			}
-		});
+		if (!window.phpbbWysiwyg.menuClosers) {
+			window.phpbbWysiwyg.menuClosers = [];
+			document.addEventListener('click', () => {
+				window.phpbbWysiwyg.menuClosers.forEach(fn => fn());
+			});
+			document.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape') {
+					window.phpbbWysiwyg.menuClosers.forEach(fn => fn());
+				}
+			});
+		}
+		window.phpbbWysiwyg.menuClosers.push(closeAllMenus);
 
 		// Standard Tiptap UI Dropdown & Popover primitive using Floating UI
 		function createTiptapDropdown({ trigger, content, placement = 'bottom-start' }) {
@@ -2839,26 +3048,36 @@ document.addEventListener('DOMContentLoaded', () => {
 			{ name: 'color', type: 'custom', element: colorDropdown.container },
 			{ name: 'highlight', type: 'button', label: lang('WYSIWYG_HIGHLIGHT'), action: () => editor.chain().focus().toggleHighlight().run(), active: () => editor.isActive('highlight'), icon: '<svg viewBox="0 0 24 24" style="width: 16px; height: 16px; vertical-align: middle;"><path d="M15.24 8.07l2.69 2.69L9.76 18.93l-2.69-2.69L15.24 8.07zm4.77-1.5l-3.18-3.18c-.39-.39-1.02-.39-1.41 0l-1.49 1.49 4.59 4.59 1.49-1.49c.39-.39.39-1.02 0-1.41zM2 22h5.5l.5-.5-6-6-.5.5V22z"/></svg>' },
 			{ name: 'link', type: 'button', label: lang('WYSIWYG_LINK'), action: () => {
-				const prevUrl = editor.getAttributes('link').href;
-				const url = window.prompt(lang('WYSIWYG_URL_PROMPT'), prevUrl);
-				if (url === null) return;
-				if (url === '') {
-					editor.chain().focus().extendMarkRange('link').unsetLink().run();
-				} else {
-					const cleanUrl = sanitizeUrl(url);
-					if (cleanUrl) {
-						editor.chain().focus().extendMarkRange('link').setLink({ href: cleanUrl }).run();
-					}
-				}
+				const prevUrl = editor.getAttributes('link').href || '';
+				openUrlModal({
+					title: lang('WYSIWYG_LINK'),
+					initialValue: prevUrl,
+					allowEmpty: true,
+					onConfirm: (url) => {
+						if (url === '') {
+							editor.chain().focus().extendMarkRange('link').unsetLink().run();
+						} else {
+							const cleanUrl = sanitizeUrl(url);
+							if (cleanUrl) {
+								editor.chain().focus().extendMarkRange('link').setLink({ href: cleanUrl }).run();
+							}
+						}
+					},
+				});
 			}, active: () => editor.isActive('link'), icon: '<svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>' },
 			{ name: 'image', type: 'button', label: lang('WYSIWYG_IMAGE') || lang('WYSIWYG_PROMPT_IMAGE'), action: () => {
-				const prevUrl = editor.getAttributes('image').src;
-				const url = window.prompt(lang('WYSIWYG_IMAGE_PROMPT') || lang('WYSIWYG_PROMPT_IMAGE'), prevUrl);
-				if (url === null || url === '') return;
-				const cleanUrl = sanitizeUrl(url);
-				if (cleanUrl) {
-					editor.chain().focus().setImage({ src: cleanUrl }).run();
-				}
+				const prevUrl = editor.getAttributes('image').src || '';
+				openUrlModal({
+					title: lang('WYSIWYG_IMAGE') || lang('WYSIWYG_PROMPT_IMAGE'),
+					initialValue: prevUrl,
+					allowEmpty: false,
+					onConfirm: (url) => {
+						const cleanUrl = sanitizeUrl(url);
+						if (cleanUrl) {
+							editor.chain().focus().setImage({ src: cleanUrl }).run();
+						}
+					},
+				});
 			}, active: () => editor.isActive('image'), icon: '<svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>' },
 			{ name: 'hr', type: 'button', label: lang('WYSIWYG_HR'), action: () => editor.chain().focus().setHorizontalRule().run(), active: () => false, icon: '<svg viewBox="0 0 24 24"><path d="M4 11h16v2H4z"/></svg>' },
 			{ name: 'table', type: 'custom', element: tableDropdown.container },
@@ -2960,6 +3179,18 @@ document.addEventListener('DOMContentLoaded', () => {
 				updateColorBtnIndicator(textStyleAttrs.color);
 			} else {
 				updateColorBtnIndicator('');
+			}
+
+			// Reflect undo/redo availability visually
+			if (buttonElements.undo) {
+				const canUndo = editor.can().undo();
+				buttonElements.undo.disabled = !canUndo;
+				buttonElements.undo.setAttribute('aria-disabled', canUndo ? 'false' : 'true');
+			}
+			if (buttonElements.redo) {
+				const canRedo = editor.can().redo();
+				buttonElements.redo.disabled = !canRedo;
+				buttonElements.redo.setAttribute('aria-disabled', canRedo ? 'false' : 'true');
 			}
 		}
 

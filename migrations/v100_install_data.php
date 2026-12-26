@@ -9,7 +9,7 @@
 
 namespace vinny\wysiwyg\migrations;
 
-class v100_install_data extends \phpbb\db\migration\migration
+class v100_install_data extends \phpbb\db\migration\container_aware_migration
 {
 	static public function depends_on()
 	{
@@ -57,17 +57,17 @@ class v100_install_data extends \phpbb\db\migration\migration
 
 			['module.remove', [
 				'acp',
-				'ACP_CAT_DOT_MODS',
-				'ACP_WYSIWYG_TITLE'
-			]],
-
-			['module.remove', [
-				'acp',
 				'ACP_WYSIWYG_TITLE',
 				[
 					'module_basename'	=> '\vinny\wysiwyg\acp\main_module',
 					'modes'				=> ['settings'],
 				],
+			]],
+
+			['module.remove', [
+				'acp',
+				'ACP_CAT_DOT_MODS',
+				'ACP_WYSIWYG_TITLE'
 			]],
 
 			['custom', [[$this, 'revert_bbcodes']]],
@@ -150,10 +150,14 @@ class v100_install_data extends \phpbb\db\migration\migration
 			],
 		];
 
+		$changed = false;
 		foreach ($bbcodes as $tag => $data)
 		{
-			// Check if already exists
-			$sql = 'SELECT bbcode_id FROM ' . $this->table_prefix . 'bbcodes' . " WHERE LOWER(bbcode_tag) = '" . $this->db->sql_escape(strtolower($tag)) . "'";
+			$tag_lower = strtolower($tag);
+
+			// Check if already exists (handles both 'tag' and 'tag=' stored by build_regexp)
+			$sql = 'SELECT bbcode_id FROM ' . $this->table_prefix . 'bbcodes'
+				. " WHERE LOWER(bbcode_tag) IN ('" . $this->db->sql_escape($tag_lower) . "', '" . $this->db->sql_escape($tag_lower . '=') . "')";
 			$result = $this->db->sql_query($sql);
 			$exists = $this->db->sql_fetchfield('bbcode_id');
 			$this->db->sql_freeresult($result);
@@ -172,7 +176,13 @@ class v100_install_data extends \phpbb\db\migration\migration
 			$max_id = (int) $this->db->sql_fetchfield('max_id');
 			$this->db->sql_freeresult($result);
 
-			$new_id = max($max_id, 12) + 1; // phpBB core uses IDs up to 12
+			$core_bbcodes = defined('NUM_CORE_BBCODES') ? NUM_CORE_BBCODES : 12;
+			$new_id = max($max_id, $core_bbcodes) + 1;
+
+			if (defined('BBCODE_LIMIT') && $new_id > BBCODE_LIMIT)
+			{
+				continue;
+			}
 
 			$bbcode_data = [
 				'bbcode_id'           => $new_id,
@@ -189,6 +199,12 @@ class v100_install_data extends \phpbb\db\migration\migration
 
 			$sql = 'INSERT INTO ' . $this->table_prefix . 'bbcodes' . ' ' . $this->db->sql_build_array('INSERT', $bbcode_data);
 			$this->db->sql_query($sql);
+			$changed = true;
+		}
+
+		if ($changed)
+		{
+			$this->invalidate_bbcode_cache();
 		}
 	}
 
@@ -212,10 +228,31 @@ class v100_install_data extends \phpbb\db\migration\migration
 
 		foreach ($bbcodes as $tag => $match)
 		{
-			$sql = 'DELETE FROM ' . $this->table_prefix . 'bbcodes' . " 
-				WHERE LOWER(bbcode_tag) = '" . $this->db->sql_escape(strtolower($tag)) . "'
-				AND bbcode_match = '" . $this->db->sql_escape($match) . "'";
+			$tag_lower = strtolower($tag);
+			$sql = 'DELETE FROM ' . $this->table_prefix . 'bbcodes'
+				. " WHERE LOWER(bbcode_tag) IN ('" . $this->db->sql_escape($tag_lower) . "', '" . $this->db->sql_escape($tag_lower . '=') . "')"
+				. " AND bbcode_match = '" . $this->db->sql_escape($match) . "'";
 			$this->db->sql_query($sql);
+		}
+
+		$this->invalidate_bbcode_cache();
+	}
+
+	/**
+	* Clear SQL and text formatter caches after BBCode changes
+	*
+	* @return void
+	*/
+	protected function invalidate_bbcode_cache()
+	{
+		if ($this->container->has('cache.driver'))
+		{
+			$this->container->get('cache.driver')->destroy('sql', $this->table_prefix . 'bbcodes');
+		}
+
+		if ($this->container->has('text_formatter.cache'))
+		{
+			$this->container->get('text_formatter.cache')->invalidate();
 		}
 	}
 }

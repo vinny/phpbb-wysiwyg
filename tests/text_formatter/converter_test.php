@@ -54,15 +54,21 @@ class DummyDB
 
 class DummyLanguage
 {
+	protected $map = [
+		'WROTE' => 'wrote',
+		'CODE' => 'Code',
+		'SELECT_ALL_CODE' => 'Select all',
+		'WYSIWYG_SPOILER' => 'Spoiler',
+	];
+
+	public function is_set($key)
+	{
+		return isset($this->map[$key]);
+	}
+
 	public function lang($key)
 	{
-		$map = [
-			'WROTE' => 'wrote',
-			'CODE' => 'Code',
-			'SELECT_ALL_CODE' => 'Select all',
-			'WYSIWYG_SPOILER' => 'Spoiler',
-		];
-		return isset($map[$key]) ? $map[$key] : $key;
+		return isset($this->map[$key]) ? $this->map[$key] : $key;
 	}
 }
 
@@ -152,6 +158,31 @@ class converter_test extends \phpbb_test_case
 
 		// Test Horizontal Rules
 		$this->assertEquals('[hr]', $this->converter->toBBCode('<hr data-bbcode="hr" />'));
+
+		// Test Highlight (<mark>)
+		$this->assertEquals('[highlight]marked[/highlight]', $this->converter->toBBCode('<mark>marked</mark>'));
+
+		// Test Table Header (<th>)
+		$this->assertEquals('[table][tr][td]Head[/td][/tr][/table]', $this->converter->toBBCode('<table data-bbcode="table"><tr data-bbcode="tr"><th>Head</th></tr></table>'));
+
+		// Test Quote escaping and numeric casts
+		$this->assertEquals('[quote="A\\"B\\\\" post_id=42 time=1700000000 user_id=7]Hi[/quote]', $this->converter->toBBCode('<blockquote data-author="A&quot;B\\" data-post-id="42abc" data-time="1700000000" data-user-id="7"><cite>A</cite>Hi</blockquote>'));
+
+		// Test unsafe URL stripping
+		$this->assertEquals('click', $this->converter->toBBCode('<a href="javascript:alert(1)">click</a>'));
+		$this->assertEquals('bad', $this->converter->toBBCode('<a href="https://example.com/a]b">bad</a>'));
+
+		// Test rgb() color normalization and ignore background-color
+		$this->assertEquals('[color=#ff0000]Red[/color]', $this->converter->toBBCode('<span style="color: rgb(255, 0, 0)">Red</span>'));
+		$this->assertEquals('[color=#ff0000]Red[/color]', $this->converter->toBBCode('<span data-bbcode="color" data-bbcode-val="rgb(255, 0, 0)">Red</span>'));
+		$this->assertEquals('Plain', $this->converter->toBBCode('<span style="background-color: rgb(255, 255, 0)">Plain</span>'));
+
+		// Test TipTap list items wrapped in <p> do not emit double newlines
+		$this->assertEquals("[list][*]Item 1\n[*]Item 2\n[/list]", $this->converter->toBBCode('<ul data-bbcode="list"><li><p>Item 1</p></li><li><p>Item 2</p></li></ul>'));
+
+		// Test HTML formatting newlines between block tags are ignored
+		$this->assertEquals("A\n\nB", $this->converter->toBBCode("<p>A</p>\n<p><br></p>\n<p>B</p>"));
+		$this->assertEquals("A\n\nB", $this->converter->toBBCode("<p>A</p>\r\n<p><br></p>\r\n<p>B</p>"));
 	}
 
 	public function test_toBBCode_custom_bbcodes()
@@ -186,6 +217,31 @@ class converter_test extends \phpbb_test_case
 		// Test Horizontal Rules
 		$this->parser->xmlToReturn = '<r><HR /></r>';
 		$this->assertEquals('<hr data-bbcode="hr">', $this->converter->toHtml('[hr]'));
+
+		// Test Align wraps inline content in <p> for TipTap TextAlign compatibility
+		$this->parser->xmlToReturn = '<r><ALIGN align="center">Centered</ALIGN></r>';
+		$this->assertEquals('<p style="text-align: center;" data-bbcode="align" data-bbcode-val="center">Centered</p>', $this->converter->toHtml('[align=center]Centered[/align]'));
+
+		// Test Highlight renders as <mark>
+		$this->parser->xmlToReturn = '<r><HIGHLIGHT>Marked</HIGHLIGHT></r>';
+		$this->assertEquals('<p><mark data-bbcode="highlight">Marked</mark></p>', $this->converter->toHtml('[highlight]Marked[/highlight]'));
+
+		// Test Code box does not emit inline onclick handler
+		$this->parser->xmlToReturn = '<r><CODE>echo 1;</CODE></r>';
+		$code_html = $this->converter->toHtml('[code]echo 1;[/code]');
+		$this->assertFalse(strpos($code_html, 'onclick=') !== false);
+
+		// Test COLOR omits data-bbcode="color" so TipTap Color mark owns updates cleanly
+		$this->parser->xmlToReturn = '<r><COLOR color="rgb(255, 0, 0)">Red</COLOR></r>';
+		$this->assertEquals('<p><span style="color: #ff0000">Red</span></p>', $this->converter->toHtml('[color=red]Red[/color]'));
+
+		// Test s9e formatting newlines around LIST and before <br/> do not create extra blank paragraphs
+		$this->parser->xmlToReturn = "<r><LIST>\n<LI>One</LI>\n<br/>\n<LI>Two</LI>\n</LIST>\nText\n<br/>\nNext</r>";
+		$this->assertEquals('<ul data-bbcode="list"><li>One</li><li>Two</li></ul><p>Text</p><p>Next</p>', $this->converter->toHtml('list'));
+
+		// Test blank lines emit empty <p></p> without <br> (avoids ProseMirror HardBreak doubling)
+		$this->parser->xmlToReturn = "<r>First<br/>\n<br/>\nSecond</r>";
+		$this->assertEquals('<p>First</p><p></p><p>Second</p>', $this->converter->toHtml('blank'));
 
 		// Test Custom BBCode wrapped in opaque envelope
 		$this->parser->xmlToReturn = '<r><C><s>[c]</s>inline code<e>[/c]</e></C></r>';
@@ -235,5 +291,61 @@ class converter_test extends \phpbb_test_case
 			$caught = true;
 		}
 		$this->assertTrue($caught, 'Corrupted envelope payload must throw InvalidArgumentException');
+	}
+
+	public function test_additional_converter_branches()
+	{
+		// Additional xmlToHtml tags
+		$this->parser->xmlToReturn = '<r><I>em</I><U>u</U><S>s</S><SIZE size="150">big</SIZE><URL url="https://example.com">link</URL><IMG src="https://example.com/a.png"/></r>';
+		$html = $this->converter->toHtml('x');
+		$this->assertStringContainsString('<em>em</em>', $html);
+		$this->assertStringContainsString('<u>u</u>', $html);
+		$this->assertStringContainsString('<s>s</s>', $html);
+		$this->assertStringContainsString('font-size: 150%', $html);
+		$this->assertStringContainsString('<a href="https://example.com">link</a>', $html);
+		$this->assertStringContainsString('<img src="https://example.com/a.png">', $html);
+
+		// COLOR variants (3-digit hex, rgba, keyword)
+		$this->parser->xmlToReturn = '<r><COLOR color="#f0a">a</COLOR><COLOR color="rgba(255, 128, 0, 0.5)">b</COLOR><COLOR color="navy">c</COLOR></r>';
+		$color_html = $this->converter->toHtml('colors');
+		$this->assertStringContainsString('#ff00aa', $color_html);
+		$this->assertStringContainsString('#ff8000', $color_html);
+		$this->assertStringContainsString('color: navy', $color_html);
+
+		// Ordered list mapping, EMOJI, E (unknown smiley fallback), headings, sup/sub
+		$this->parser->xmlToReturn = '<r><LIST type="upper-roman"><LI>One</LI></LIST><EMOJI>😀</EMOJI><E>:unknown:</E><H1>Title</H1><H2>Sub</H2><H3>H3</H3><H4>H4</H4><SUP>2</SUP><SUB>n</SUB></r>';
+		$misc_html = $this->converter->toHtml('misc');
+		$this->assertStringContainsString('<ol type="I" data-bbcode="list" data-bbcode-val="I">', $misc_html);
+		$this->assertTrue(strpos($misc_html, '😀') !== false || strpos($misc_html, '&#x1F600;') !== false);
+		$this->assertStringContainsString(':unknown:', $misc_html);
+		$this->assertStringContainsString('<h1 data-bbcode="h1">Title</h1>', $misc_html);
+		$this->assertStringContainsString('<h2 data-bbcode="h2">Sub</h2>', $misc_html);
+		$this->assertStringContainsString('<h3 data-bbcode="h3">H3</h3>', $misc_html);
+		$this->assertStringContainsString('<h4 data-bbcode="h4">H4</h4>', $misc_html);
+		$this->assertStringContainsString('<sup data-bbcode="sup">2</sup>', $misc_html);
+		$this->assertStringContainsString('<sub data-bbcode="sub">n</sub>', $misc_html);
+
+		// ALIGN propagating to block child
+		$this->parser->xmlToReturn = '<r><ALIGN align="right"><H2>Right</H2></ALIGN></r>';
+		$this->assertStringContainsString('text-align: right;', $this->converter->toHtml('align-block'));
+
+		// Additional toBBCode branches
+		$this->assertEquals('[url]https://example.com[/url]', $this->converter->toBBCode('<a href="https://example.com">https://example.com</a>'));
+		$this->assertEquals('[img]https://example.com/pic.png[/img]', $this->converter->toBBCode('<img src="https://example.com/pic.png">'));
+		$this->assertEquals('😀', $this->converter->toBBCode('<img class="emoji" src="https://cdn.example/twemoji/1f600.svg" alt="😀">'));
+		$this->assertEquals(':)', $this->converter->toBBCode('<img class="smiley" src="/smilies/smile.gif" data-smiley=":)" alt=":)">'));
+		$this->assertEquals('[size=150]Big[/size]', $this->converter->toBBCode('<span style="font-size: 150%">Big</span>'));
+		$this->assertEquals('[size=150]Px[/size]', $this->converter->toBBCode('<span style="font-size: 18px">Px</span>'));
+		$this->assertEquals('[align=center]Mid[/align]', $this->converter->toBBCode('<p style="text-align: center">Mid</p>'));
+		$this->assertEquals('[align=center][h1]H[/h1][/align]', $this->converter->toBBCode('<h1 style="text-align: center">H</h1>'));
+		$this->assertEquals('[sup]2[/sup][sub]n[/sub]', $this->converter->toBBCode('<sup>2</sup><sub>n</sub>'));
+		$this->assertEquals('[quote]Plain[/quote]', $this->converter->toBBCode('<blockquote>Plain</blockquote>'));
+		$this->assertEquals('[code]raw[/code]', $this->converter->toBBCode('<pre>raw</pre>'));
+		$this->assertEquals('[code]box[/code]', $this->converter->toBBCode('<div class="codebox"><p>Code</p><pre><code>box</code></pre></div>'));
+		$this->assertEquals('[align=justify]divtext[/align]', $this->converter->toBBCode('<div style="text-align: justify">divtext</div>'));
+		$this->assertEquals("[list=I][*]One\n[/list]", $this->converter->toBBCode('<ol type="I"><li>One</li></ol>'));
+
+		// Trusted XML flag with invalid XML returns empty string
+		$this->assertEquals('', $this->converter->toHtml('<r><unclosed>', true));
 	}
 }

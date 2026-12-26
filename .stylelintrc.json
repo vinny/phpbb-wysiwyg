@@ -8,6 +8,7 @@
 		"value-keyword-case": null,
 		"selector-not-notation": null,
 		"selector-class-pattern": null,
+		"selector-id-pattern": null,
 		"no-descending-specificity": null,
 		"media-feature-range-notation": null,
 		"font-family-no-missing-generic-family-keyword": null

@@ -46,7 +46,7 @@ class opaque_bbcode_codec
 
 	/**
 	* Sanitize server-rendered BBCode HTML for safe live preview inside the WYSIWYG editor
-	* Strips scripts, event handlers, dangerous tags and javascript:/vbscript: URIs
+	* Uses DOMDocument to strip dangerous tags, event handlers, srcdoc, and unsafe URIs.
 	*
 	* @param string $html
 	* @return string
@@ -58,21 +58,94 @@ class opaque_bbcode_codec
 			return '';
 		}
 
-		// Remove <script>, <object>, <embed>, <applet>, <base>, <meta>, <link> blocks
-		$clean = preg_replace('#<(script|object|embed|applet|base|meta|link)\b[^>]*>.*?</\1>#is', '', $html);
-		$clean = preg_replace('#<(script|object|embed|applet|base|meta|link)\b[^>]*/?>#is', '', $clean);
+		$dom = new \DOMDocument('1.0', 'UTF-8');
+		libxml_use_internal_errors(true);
+		$wrapped = '<div>' . $html . '</div>';
+		$loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+		libxml_clear_errors();
 
-		// Remove inline JS event handlers (on*)
-		$clean = preg_replace('/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean);
+		if (!$loaded || !$dom->documentElement)
+		{
+			return '';
+		}
 
-		// Neutralize javascript: / vbscript: / data:text/html URIs in href/src/action/formaction
-		$clean = preg_replace(
-			'/\b(href|src|action|formaction|xlink:href)\s*=\s*(["\']?)\s*(?:javascript|vbscript|data\s*:\s*text\/html)\s*:[^"\'>\s]*\2/i',
-			'$1="#"',
-			$clean
-		);
+		$blocked_tags = ['script', 'style', 'iframe', 'object', 'embed', 'applet', 'base', 'meta', 'link', 'form', 'svg', 'math'];
+		$url_attrs = ['href', 'src', 'action', 'formaction', 'xlink:href', 'poster'];
 
-		return trim($clean);
+		$xpath = new \DOMXPath($dom);
+		foreach ($blocked_tags as $tag)
+		{
+			$nodes = $xpath->query('//' . $tag);
+			if ($nodes === false)
+			{
+				continue;
+			}
+			// Remove in reverse order so live node list shifts never skip elements
+			for ($i = $nodes->length - 1; $i >= 0; $i--)
+			{
+				$node = $nodes->item($i);
+				if ($node && $node->parentNode)
+				{
+					$node->parentNode->removeChild($node);
+				}
+			}
+		}
+
+		$elements = $xpath->query('//*');
+		if ($elements !== false)
+		{
+			foreach ($elements as $el)
+			{
+				if (!$el->hasAttributes())
+				{
+					continue;
+				}
+				$to_remove = [];
+				$to_neutralize = [];
+				foreach ($el->attributes as $attr)
+				{
+					$name = strtolower($attr->nodeName);
+					$val = trim(html_entity_decode($attr->nodeValue, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+					if (strpos($name, 'on') === 0 || $name === 'srcdoc')
+					{
+						$to_remove[] = $attr->nodeName;
+					}
+					else if (in_array($name, $url_attrs, true) && $val !== '')
+					{
+						$is_relative = ($val[0] === '/' || $val[0] === '#' || $val[0] === '?' || strncmp($val, './', 2) === 0 || strncmp($val, '../', 3) === 0);
+						$is_safe_scheme = (bool) preg_match('/^(?:https?|mailto):/i', $val);
+						$has_scheme = (bool) preg_match('/^[a-z][a-z0-9+.\-]*:/i', preg_replace('/[\s\x00-\x1f]+/', '', $val));
+
+						if (!$is_relative && $has_scheme && !$is_safe_scheme)
+						{
+							$to_neutralize[] = $attr->nodeName;
+						}
+					}
+					else if ($name === 'style' && preg_match('/expression\s*\(|javascript\s*:|vbscript\s*:|url\s*\(\s*["\']?\s*(?:javascript|vbscript|data)\s*:/i', $val))
+					{
+						$to_remove[] = $attr->nodeName;
+					}
+				}
+
+				foreach ($to_remove as $attr_name)
+				{
+					$el->removeAttribute($attr_name);
+				}
+				foreach ($to_neutralize as $attr_name)
+				{
+					$el->setAttribute($attr_name, '#');
+				}
+			}
+		}
+
+		$out = '';
+		foreach ($dom->documentElement->childNodes as $child)
+		{
+			$out .= $dom->saveHTML($child);
+		}
+
+		return trim($out);
 	}
 
 	/**

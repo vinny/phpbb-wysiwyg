@@ -1,0 +1,110 @@
+name: SonarCloud
+
+on:
+  push:
+    branches:
+      - main
+      - '1.0.0-RC*'
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonarcloud:
+    name: SonarCloud Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP with pcov
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.1'
+          coverage: pcov
+          extensions: dom, libxml, mbstring, json
+
+      - name: Generate PHP coverage report
+        run: |
+          mkdir -p /tmp/cov
+          composer --working-dir=/tmp/cov require --no-interaction --no-progress \
+            phpunit/phpunit:^9.6 \
+            symfony/http-foundation:^5.4 \
+            symfony/event-dispatcher:^5.4
+
+          cat << 'EOF' > /tmp/cov/bootstrap.php
+          <?php
+          namespace {
+              error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+              $loader = require '/tmp/cov/vendor/autoload.php';
+              $loader->addPsr4('vinny\\wysiwyg\\', getcwd() . '/');
+              if (!class_exists('phpbb_test_case')) {
+                  abstract class phpbb_test_case extends \PHPUnit\Framework\TestCase {}
+              }
+          }
+          namespace phpbb\event {
+              if (!class_exists('phpbb\event\data')) {
+                  class data implements \ArrayAccess {
+                      protected $container;
+                      public function __construct(array $container = []) { $this->container = $container; }
+                      #[\ReturnTypeWillChange] public function offsetExists($o) { return isset($this->container[$o]); }
+                      #[\ReturnTypeWillChange] public function offsetGet($o) { return $this->container[$o]; }
+                      #[\ReturnTypeWillChange] public function offsetSet($o, $v) { $this->container[$o] = $v; }
+                      #[\ReturnTypeWillChange] public function offsetUnset($o) { unset($this->container[$o]); }
+                      public function update_subarray($k, $s, $v) { $this->container[$k][$s] = $v; }
+                  }
+              }
+          }
+          namespace phpbb\textformatter {
+              interface parser_interface {
+                  public function parse($text);
+                  public function disable_bbcode($name);
+                  public function disable_bbcodes();
+                  public function disable_censor();
+                  public function disable_magic_url();
+                  public function disable_smilies();
+                  public function enable_bbcode($name);
+                  public function enable_bbcodes();
+                  public function enable_censor();
+                  public function enable_magic_url();
+                  public function enable_smilies();
+                  public function get_errors();
+                  public function set_var($name, $value);
+                  public function set_vars(array $vars);
+              }
+              interface renderer_interface {
+                  public function render($text);
+                  public function set_smilies_path($path);
+                  public function get_viewcensors();
+                  public function get_viewflash();
+                  public function get_viewimg();
+                  public function get_viewsmilies();
+                  public function set_viewcensors($value);
+                  public function set_viewflash($value);
+                  public function set_viewimg($value);
+                  public function set_viewsmilies($value);
+              }
+          }
+          EOF
+
+          /tmp/cov/vendor/bin/phpunit \
+            --bootstrap /tmp/cov/bootstrap.php \
+            --test-suffix _test.php \
+            --coverage-clover coverage.xml \
+            --coverage-filter text_formatter \
+            --coverage-filter controller \
+            --coverage-filter event \
+            --coverage-filter acp \
+            --coverage-filter migrations \
+            --exclude-group functional \
+            tests
+
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
