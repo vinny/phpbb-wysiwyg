@@ -86,4 +86,21 @@ class wysiwyg_test extends \phpbb_functional_test_case
 		$crawler = self::submit($form);
 		$this->assertStringContainsString($this->lang('ACP_WYSIWYG_SETTINGS_SAVED'), $crawler->text());
 	}
+
+	public function test_posting_bbcode_roundtrip_renders_on_topic_view()
+	{
+		$this->login();
+		$post = $this->create_topic(
+			2,
+			'WYSIWYG Round-trip Test',
+			'[b]Bold text[/b] and [i]italic[/i] with [color=#ff0000]red[/color] and [url=https://example.com]link[/url]'
+		);
+
+		$crawler = self::request('GET', 'viewtopic.php?t=' . $post['topic_id']);
+		$content = $crawler->filter('.content')->text();
+		$this->assertStringContainsString('Bold text', $content);
+		$this->assertStringContainsString('italic', $content);
+		$this->assertStringContainsString('red', $content);
+		$this->assertSame(1, $crawler->filter('.content a[href="https://example.com"]')->count());
+	}
 }
