@@ -279,7 +279,17 @@ class converter
 		$html = '';
 		foreach ($tiptap_root->childNodes as $child)
 		{
-			$html .= $tiptap_dom->saveHTML($child);
+			$chunk = $tiptap_dom->saveHTML($child);
+			// Strip libxml2 pretty-print newlines between block tags outside <pre>/codebox (e.g. PHP 7.2 Linux)
+			$is_code_block = ($child->nodeType === XML_ELEMENT_NODE && (
+				strtolower($child->nodeName) === 'pre' ||
+				(strtolower($child->nodeName) === 'div' && $child->getAttribute('class') === 'codebox')
+			));
+			if (!$is_code_block)
+			{
+				$chunk = preg_replace('#>\n+<(/?(?:p|ul|ol|li|div|blockquote|table|tr|td|th|h[1-4]|details|hr|cite)\b)#i', '><$1', $chunk);
+			}
+			$html .= rtrim($chunk, "\r\n");
 		}
 
 		// Normalize any libxml whitespace formatting between block tags (e.g. PHP 7.2 libxml)
