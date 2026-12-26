@@ -11,10 +11,9 @@ async function loginIfConfigured(page) {
 	await page.goto('/ucp.php?mode=login');
 	await page.locator('#login input[name="username"]').fill(username);
 	await page.locator('#login input[name="password"]').fill(password);
-	await Promise.all([
-		page.waitForURL(url => !url.pathname.endsWith('ucp.php') || !url.search.includes('mode=login'), { timeout: 15_000 }),
-		page.locator('#login input[name="login"]').click(),
-	]);
+	await page.locator('#login input[name="login"]').click();
+	await page.waitForLoadState('networkidle');
+	await page.goto('/');
 	await expect(page.locator('#username_logged_in, a[href*="mode=logout"]').first()).toBeVisible({ timeout: 15_000 });
 }
 
