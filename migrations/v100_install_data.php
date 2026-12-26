@@ -27,6 +27,7 @@ class v100_install_data extends \phpbb\db\migration\container_aware_migration
 			['config.add', ['wysiwyg_enabled', 1]],
 			['config.add', ['wysiwyg_default_enabled', 1]],
 			['config.add', ['wysiwyg_allow_toggle', 1]],
+			['config.add', ['wysiwyg_installed_bbcodes', '']],
 
 			// Add ACP module under Extensions tab (ACP_CAT_DOT_MODS)
 			['module.add', [
@@ -71,6 +72,7 @@ class v100_install_data extends \phpbb\db\migration\container_aware_migration
 			]],
 
 			['custom', [[$this, 'revert_bbcodes']]],
+			['config.remove', ['wysiwyg_installed_bbcodes']],
 		];
 	}
 
@@ -150,6 +152,7 @@ class v100_install_data extends \phpbb\db\migration\container_aware_migration
 			],
 		];
 
+		$installed_ids = [];
 		$changed = false;
 		foreach ($bbcodes as $tag => $data)
 		{
@@ -199,41 +202,38 @@ class v100_install_data extends \phpbb\db\migration\container_aware_migration
 
 			$sql = 'INSERT INTO ' . $this->table_prefix . 'bbcodes' . ' ' . $this->db->sql_build_array('INSERT', $bbcode_data);
 			$this->db->sql_query($sql);
+			$installed_ids[] = (int) $new_id;
 			$changed = true;
 		}
 
 		if ($changed)
 		{
+			$this->config->set('wysiwyg_installed_bbcodes', implode(',', $installed_ids));
 			$this->invalidate_bbcode_cache();
 		}
 	}
 
 	public function revert_bbcodes()
 	{
-		$bbcodes = [
-			'align' => '[align={IDENTIFIER}]{TEXT}[/align]',
-			's' => '[s]{TEXT}[/s]',
-			'h1' => '[h1]{TEXT}[/h1]',
-			'h2' => '[h2]{TEXT}[/h2]',
-			'h3' => '[h3]{TEXT}[/h3]',
-			'h4' => '[h4]{TEXT}[/h4]',
-			'highlight' => '[highlight]{TEXT}[/highlight]',
-			'sub' => '[sub]{TEXT}[/sub]',
-			'sup' => '[sup]{TEXT}[/sup]',
-			'hr' => '[hr][/hr]',
-			'table' => '[table]{TEXT}[/table]',
-			'tr' => '[tr]{TEXT}[/tr]',
-			'td' => '[td]{TEXT}[/td]',
-		];
-
-		foreach ($bbcodes as $tag => $match)
+		$raw = isset($this->config['wysiwyg_installed_bbcodes']) ? (string) $this->config['wysiwyg_installed_bbcodes'] : '';
+		$ids = [];
+		foreach (explode(',', $raw) as $part)
 		{
-			$tag_lower = strtolower($tag);
-			$sql = 'DELETE FROM ' . $this->table_prefix . 'bbcodes'
-				. " WHERE LOWER(bbcode_tag) IN ('" . $this->db->sql_escape($tag_lower) . "', '" . $this->db->sql_escape($tag_lower . '=') . "')"
-				. " AND bbcode_match = '" . $this->db->sql_escape($match) . "'";
-			$this->db->sql_query($sql);
+			$id = (int) trim($part);
+			if ($id > 0)
+			{
+				$ids[] = $id;
+			}
 		}
+
+		if (empty($ids))
+		{
+			return;
+		}
+
+		$sql = 'DELETE FROM ' . $this->table_prefix . 'bbcodes'
+			. ' WHERE ' . $this->db->sql_in_set('bbcode_id', $ids);
+		$this->db->sql_query($sql);
 
 		$this->invalidate_bbcode_cache();
 	}

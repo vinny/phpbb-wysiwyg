@@ -76,6 +76,7 @@ namespace phpbb\db\driver {
 		public function sql_freeresult($query_id = false);
 		public function sql_escape($msg);
 		public function sql_build_array($query, $assoc_ary = false);
+		public function sql_in_set($field, $array, $negate = false, $allow_empty_set = false);
 		public function sql_multi_insert($table, $sql_ary);
 	}
 }

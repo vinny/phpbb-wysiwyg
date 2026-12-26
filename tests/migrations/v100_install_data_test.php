@@ -88,4 +88,60 @@ class v100_install_data_test extends \phpbb_test_case
 		$this->assertNotNull($parent_index);
 		$this->assertTrue($child_index < $parent_index);
 	}
+
+	public function test_revert_bbcodes_skips_when_no_ids_tracked()
+	{
+		if (!class_exists('\phpbb\db\migration\container_aware_migration'))
+		{
+			$this->markTestSkipped('container_aware_migration is not available in this test runner.');
+		}
+
+		$db = $this->createMock('\phpbb\db\driver\driver_interface');
+		$db->expects($this->never())->method('sql_query');
+		$db_tools = $this->createMock('\phpbb\db\tools\tools_interface');
+
+		$migration = new \vinny\wysiwyg\migrations\v100_install_data(
+			new \phpbb\config\config(['wysiwyg_installed_bbcodes' => '']),
+			$db,
+			$db_tools,
+			'./',
+			'php',
+			'phpbb_'
+		);
+
+		$migration->revert_bbcodes();
+	}
+
+	public function test_revert_bbcodes_deletes_only_tracked_ids()
+	{
+		if (!class_exists('\phpbb\db\migration\container_aware_migration'))
+		{
+			$this->markTestSkipped('container_aware_migration is not available in this test runner.');
+		}
+
+		$db = $this->createMock('\phpbb\db\driver\driver_interface');
+		$db->expects($this->once())
+			->method('sql_in_set')
+			->with('bbcode_id', [15, 16])
+			->willReturn('bbcode_id IN (15, 16)');
+		$db->expects($this->once())
+			->method('sql_query')
+			->with('DELETE FROM phpbb_bbcodes WHERE bbcode_id IN (15, 16)');
+		$db_tools = $this->createMock('\phpbb\db\tools\tools_interface');
+
+		$container = $this->createMock('\Symfony\Component\DependencyInjection\ContainerInterface');
+		$container->method('has')->willReturn(false);
+
+		$migration = new \vinny\wysiwyg\migrations\v100_install_data(
+			new \phpbb\config\config(['wysiwyg_installed_bbcodes' => '15,16']),
+			$db,
+			$db_tools,
+			'./',
+			'php',
+			'phpbb_'
+		);
+		$migration->setContainer($container);
+
+		$migration->revert_bbcodes();
+	}
 }
