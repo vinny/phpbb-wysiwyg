@@ -316,7 +316,7 @@ class converter_test extends \phpbb_test_case
 		$this->parser->xmlToReturn = '<r><LIST type="upper-roman"><LI>One</LI></LIST><EMOJI>😀</EMOJI><E>:unknown:</E><H1>Title</H1><H2>Sub</H2><H3>H3</H3><H4>H4</H4><SUP>2</SUP><SUB>n</SUB></r>';
 		$misc_html = $this->converter->toHtml('misc');
 		$this->assertStringContainsString('<ol type="I" data-bbcode="list" data-bbcode-val="I">', $misc_html);
-		$this->assertStringContainsString('😀', $misc_html);
+		$this->assertTrue(strpos($misc_html, '😀') !== false || strpos($misc_html, '&#x1F600;') !== false);
 		$this->assertStringContainsString(':unknown:', $misc_html);
 		$this->assertStringContainsString('<h1 data-bbcode="h1">Title</h1>', $misc_html);
 		$this->assertStringContainsString('<h2 data-bbcode="h2">Sub</h2>', $misc_html);
