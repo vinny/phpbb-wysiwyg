@@ -76,6 +76,8 @@ class wysiwyg_controller
 	*/
 	protected function validate_request()
 	{
+		$this->language->add_lang(['common', 'editor'], 'vinny/wysiwyg');
+
 		if (empty($this->config['wysiwyg_enabled']))
 		{
 			return new JsonResponse(['error' => $this->language->lang('WYSIWYG_DISABLED')], 403);

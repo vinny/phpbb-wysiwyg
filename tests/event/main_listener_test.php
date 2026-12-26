@@ -157,8 +157,9 @@ class main_listener_test extends \phpbb_test_case
 
 		$this->assertArrayHasKey('S_WYSIWYG_ENABLED', $this->template->vars);
 		$this->assertTrue($this->template->vars['S_WYSIWYG_ENABLED']);
+		$this->assertArrayNotHasKey('WYSIWYG_LANG_JSON', $this->template->vars);
 		$this->assertCount(1, $this->language->loaded_langs);
-		$this->assertEquals(['vinny/wysiwyg', 'common'], $this->language->loaded_langs[0]);
+		$this->assertEquals(['vinny/wysiwyg', 'editor'], $this->language->loaded_langs[0]);
 	}
 
 	public function test_on_viewtopic_skips_when_quick_reply_disabled()

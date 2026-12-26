@@ -93,6 +93,8 @@ class main_listener implements EventSubscriberInterface
 
 		if ($this->is_user_wysiwyg_enabled())
 		{
+			$this->language->add_lang('editor', 'vinny/wysiwyg');
+
 			$message_parser = $event['message_parser'];
 			$message = isset($message_parser->message) ? $message_parser->message : '';
 
@@ -133,6 +135,7 @@ class main_listener implements EventSubscriberInterface
 
 		if ($this->is_user_wysiwyg_enabled())
 		{
+			$this->language->add_lang('editor', 'vinny/wysiwyg');
 			$this->template->assign_vars($this->get_wysiwyg_template_vars());
 		}
 	}
@@ -152,6 +155,8 @@ class main_listener implements EventSubscriberInterface
 
 		if ($this->is_user_wysiwyg_enabled())
 		{
+			$this->language->add_lang('editor', 'vinny/wysiwyg');
+
 			$template_ary = $event['template_ary'];
 			$message = isset($template_ary['MESSAGE']) ? $template_ary['MESSAGE'] : '';
 			// phpBB escapes PM MESSAGE for textarea display; decode once before s9e parsing
@@ -178,6 +183,8 @@ class main_listener implements EventSubscriberInterface
 
 		if ($this->is_user_wysiwyg_enabled())
 		{
+			$this->language->add_lang('editor', 'vinny/wysiwyg');
+
 			$signature = $event['signature'];
 			$html_content = $this->converter->toHtml($signature);
 
@@ -203,51 +210,6 @@ class main_listener implements EventSubscriberInterface
 		}
 
 		return (bool) $this->config['wysiwyg_default_enabled'];
-	}
-
-	/**
-	* Get WYSIWYG editor translation strings as JSON
-	*
-	* @return string
-	*/
-	protected function get_wysiwyg_lang_json()
-	{
-		$lang_keys = [
-			'WYSIWYG_UNDO', 'WYSIWYG_REDO', 'WYSIWYG_HEADING', 'WYSIWYG_HEADING_P',
-			'WYSIWYG_HEADING_1', 'WYSIWYG_HEADING_2', 'WYSIWYG_HEADING_3', 'WYSIWYG_HEADING_4',
-			'WYSIWYG_LISTS', 'WYSIWYG_LIST_NONE', 'WYSIWYG_LIST_BULLET', 'WYSIWYG_LIST_ORDERED',
-			'WYSIWYG_SIZE', 'WYSIWYG_SIZE_NORMAL', 'WYSIWYG_SIZE_TINY', 'WYSIWYG_SIZE_SMALL',
-			'WYSIWYG_SIZE_LARGE', 'WYSIWYG_SIZE_HUGE', 'WYSIWYG_QUOTE', 'WYSIWYG_CODE_BLOCK',
-			'WYSIWYG_BOLD', 'WYSIWYG_ITALIC', 'WYSIWYG_S',
-			'WYSIWYG_UNDERLINE', 'WYSIWYG_FONT_COLOR', 'WYSIWYG_DEFAULT_COLOR', 'WYSIWYG_LINK', 'WYSIWYG_IMAGE', 'WYSIWYG_HIGHLIGHT',
-			'WYSIWYG_SUPERSCRIPT', 'WYSIWYG_SUBSCRIPT', 'WYSIWYG_ALIGN_LEFT', 'WYSIWYG_ALIGN_CENTER',
-			'WYSIWYG_ALIGN_RIGHT', 'WYSIWYG_ALIGN_JUSTIFY', 'WYSIWYG_ADD', 'WYSIWYG_TOGGLE_SOURCE',
-			'WYSIWYG_URL_PROMPT', 'WYSIWYG_IMAGE_PROMPT', 'WYSIWYG_CHARACTERS',
-			'WYSIWYG_WROTE', 'WYSIWYG_CODE_LABEL', 'WYSIWYG_SELECT_ALL_CODE',
-			'WYSIWYG_HR', 'WYSIWYG_TABLE',
-			'WYSIWYG_TABLE_INSERT', 'WYSIWYG_TABLE_ADD_ROW_BEFORE', 'WYSIWYG_TABLE_ADD_ROW_AFTER',
-			'WYSIWYG_TABLE_DELETE_ROW', 'WYSIWYG_TABLE_ADD_COL_BEFORE', 'WYSIWYG_TABLE_ADD_COL_AFTER',
-			'WYSIWYG_TABLE_DELETE_COL', 'WYSIWYG_TABLE_MERGE_CELLS', 'WYSIWYG_TABLE_SPLIT_CELL',
-			'WYSIWYG_TABLE_DELETE_TABLE',
-			'WYSIWYG_TOOLBAR', 'WYSIWYG_CONTENT_AREA', 'WYSIWYG_PROMPT_URL', 'WYSIWYG_PROMPT_IMAGE',
-			'WYSIWYG_CLOSE_MENU', 'WYSIWYG_CUSTOM_BBCODES', 'WYSIWYG_PROMPT_CUSTOM_BBCODE',
-			'WYSIWYG_ATTACHMENT', 'WYSIWYG_SPOILER', 'WYSIWYG_TOO_FEW_CHARS', 'WYSIWYG_TOO_FEW_CHARS_LIMIT',
-			'WYSIWYG_TOO_MANY_CHARS', 'WYSIWYG_TOO_MANY_CHARS_LIMIT',
-			'WYSIWYG_OPAQUE_COPY', 'WYSIWYG_OPAQUE_EDIT', 'WYSIWYG_OPAQUE_REMOVE', 'WYSIWYG_COPIED', 'WYSIWYG_EDIT_BBCODE_TITLE',
-			'WYSIWYG_MODAL_INSERT', 'WYSIWYG_MODAL_UPDATE', 'WYSIWYG_MODAL_CANCEL', 'WYSIWYG_MODAL_FIELDS_TAB',
-			'WYSIWYG_MODAL_RAW_TAB', 'WYSIWYG_MODAL_OPTIONAL', 'WYSIWYG_MODAL_CONTENT', 'WYSIWYG_MODAL_REQUIRED_ERROR',
-			'WYSIWYG_OPAQUE_DBLCLICK_HINT', 'WYSIWYG_EXPORT_ERROR'
-		];
-
-		$this->language->add_lang('common', 'vinny/wysiwyg');
-
-		$translations = [];
-		foreach ($lang_keys as $key)
-		{
-			$translations[$key] = $this->language->lang($key);
-		}
-
-		return json_encode($translations);
 	}
 
 	/**
@@ -279,7 +241,6 @@ class main_listener implements EventSubscriberInterface
 			'S_WYSIWYG_TOGGLE'              => (bool) $this->config['wysiwyg_allow_toggle'],
 			'WYSIWYG_MIN_POST_CHARS'        => $min_chars,
 			'WYSIWYG_MAX_POST_CHARS'        => $max_chars,
-			'WYSIWYG_LANG_JSON'             => $this->get_wysiwyg_lang_json(),
 			'WYSIWYG_CUSTOM_BBCODES_JSON'   => json_encode($custom_bbcodes),
 			'WYSIWYG_HTML_TO_BBCODE_URL'    => $this->helper->route('vinny_wysiwyg_html_to_bbcode', $route_params),
 			'WYSIWYG_BBCODE_TO_HTML_URL'    => $this->helper->route('vinny_wysiwyg_bbcode_to_html', $route_params),
@@ -306,6 +267,7 @@ class main_listener implements EventSubscriberInterface
 			return;
 		}
 
+		$this->language->add_lang('editor', 'vinny/wysiwyg');
 		$this->template->assign_vars($this->get_wysiwyg_template_vars());
 	}
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-RC2] - Unreleased
+
+### Changed
+- Moved editor UI translation strings from `language/en/common.php` into `language/en/editor.php` (keeping the `WYSIWYG_` prefix) and removed unused translation keys.
+- Replaced `main_listener::get_wysiwyg_lang_json()` with a trimmed `data-lang` map built in `styles/all/template/wysiwyg_bootstrap.html` containing only the 72 keys used by the JavaScript editor.
+- Loaded `editor.php` on demand before BBCode-to-HTML conversion in `main_listener` and in `wysiwyg_controller::validate_request()`.
+
 ## [1.0.0-RC1] - 2026-12-25
 
 ### Fixed
