@@ -28,7 +28,7 @@ class main_listener implements EventSubscriberInterface
 	/** @var \phpbb\template\template */
 	protected $template;
 
-	/** @var \phpbb\controller\helper */
+	/** @var \phpbb\routing\helper */
 	protected $helper;
 
 	/** @var \phpbb\language\language|null */

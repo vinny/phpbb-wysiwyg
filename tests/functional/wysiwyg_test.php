@@ -19,6 +19,19 @@ class wysiwyg_test extends \phpbb_functional_test_case
 		return ['vinny/wysiwyg'];
 	}
 
+	protected function setUp(): void
+	{
+		parent::setUp();
+
+		// Avoid phpBB core acp_main.php division-by-zero warning on fast PostgreSQL runners
+		$db = $this->get_db();
+		$sql = 'UPDATE ' . CONFIG_TABLE . "
+			SET config_value = '" . (time() - 86400) . "'
+			WHERE config_name = 'board_startdate'";
+		$db->sql_query($sql);
+		$this->purge_cache();
+	}
+
 	public function test_posting_page_loads_wysiwyg_bootstrap()
 	{
 		$this->login();
