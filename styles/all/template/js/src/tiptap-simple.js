@@ -72,8 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	const htmlToBbcodeUrl = container ? container.getAttribute('data-html-to-bbcode-url') : '';
 	const bbcodeToHtmlUrl = container ? container.getAttribute('data-bbcode-to-html-url') : '';
 	const allowToggleGlobal = container ? (container.getAttribute('data-toggle-enabled') === '1') : true;
-	const minChars = container ? parseInt(container.getAttribute('data-min-chars') || '1', 10) : 1;
-	const maxChars = container ? parseInt(container.getAttribute('data-max-chars') || '0', 10) : 0;
+	const minChars = container ? Number.parseInt(container.getAttribute('data-min-chars') || '1', 10) : 1;
+	const maxChars = container ? Number.parseInt(container.getAttribute('data-max-chars') || '0', 10) : 0;
 
 	let customBbcodes = [];
 	if (container) {
@@ -947,13 +947,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
 			if (Array.isArray(schema.attributes) && schema.attributes.length > 0) {
 				const parsedAttrs = {};
-				const attrRe = /([a-zA-Z0-9_-]+)=(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^\s\]]+))/g;
-				let am;
-				while ((am = attrRe.exec(rawAttrsStr)) !== null) {
-					const attrVal = am[2] !== undefined
-						? am[2].replace(/\\([\\"])/g, '$1')
-						: (am[3] !== undefined ? am[3].replace(/\\([\\'])/g, '$1') : (am[4] || ''));
-					parsedAttrs[am[1].toLowerCase()] = attrVal;
+				// Linear attribute scanner avoids regex backtracking (S8786 / ReDoS)
+				let idx = 0;
+				const len = rawAttrsStr.length;
+				while (idx < len) {
+					while (idx < len && /\s/.test(rawAttrsStr[idx])) idx++;
+					const nameStart = idx;
+					while (idx < len && /[a-zA-Z0-9_-]/.test(rawAttrsStr[idx])) idx++;
+					if (idx === nameStart || idx >= len || rawAttrsStr[idx] !== '=') {
+						while (idx < len && !/\s/.test(rawAttrsStr[idx])) idx++;
+						continue;
+					}
+					const attrName = rawAttrsStr.slice(nameStart, idx).toLowerCase();
+					idx++; // skip '='
+					let attrVal = '';
+					if (idx < len && (rawAttrsStr[idx] === '"' || rawAttrsStr[idx] === "'")) {
+						const quote = rawAttrsStr[idx++];
+						while (idx < len && rawAttrsStr[idx] !== quote) {
+							if (rawAttrsStr[idx] === '\\' && idx + 1 < len) {
+								idx++;
+							}
+							attrVal += rawAttrsStr[idx++];
+						}
+						if (idx < len && rawAttrsStr[idx] === quote) idx++;
+					} else {
+						const valStart = idx;
+						while (idx < len && !/[\s\]]/.test(rawAttrsStr[idx])) idx++;
+						attrVal = rawAttrsStr.slice(valStart, idx);
+					}
+					parsedAttrs[attrName] = attrVal;
 				}
 				for (const attr of schema.attributes) {
 					if (Object.prototype.hasOwnProperty.call(parsedAttrs, attr.name)) {
@@ -1511,7 +1533,7 @@ document.addEventListener('DOMContentLoaded', () => {
 					}
 
 					const editorView = props.view || (props.editor && props.editor.view);
-					if (editorView && (typeof pos !== 'number' || isNaN(pos) || pos < 0)) {
+					if (editorView && (typeof pos !== 'number' || Number.isNaN(pos) || pos < 0)) {
 						editorView.state.doc.descendants((node, p) => {
 							if (node.attrs && node.attrs.payload === oldPayloadStr) {
 								pos = p;
@@ -1521,7 +1543,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						});
 					}
 
-					if (typeof pos === 'number' && !isNaN(pos) && pos >= 0 && editorView) {
+					if (typeof pos === 'number' && !Number.isNaN(pos) && pos >= 0 && editorView) {
 						const { state } = editorView;
 						const nodeAtPos = state.doc.nodeAt(pos);
 						const currentAttrs = (nodeAtPos && nodeAtPos.attrs) ? nodeAtPos.attrs : (currentNode.attrs || {});
@@ -2103,15 +2125,16 @@ document.addEventListener('DOMContentLoaded', () => {
 						if (!validateContentLength(this.editor, isSourceMode)) {
 							return true;
 						}
-						if (form) {
-							const submitBtn = form.querySelector('input[type="submit"][name="post"], input[type="submit"][name="submit"], button[type="submit"][name="post"]');
-							if (submitBtn) {
-								submitBtn.click();
-							} else if (typeof form.requestSubmit === 'function') {
-								form.requestSubmit();
-							} else {
-								form.submit();
-							}
+						if (!form) {
+							return false;
+						}
+						const submitBtn = form.querySelector('input[type="submit"][name="post"], input[type="submit"][name="submit"], button[type="submit"][name="post"]');
+						if (submitBtn) {
+							submitBtn.click();
+						} else if (typeof form.requestSubmit === 'function') {
+							form.requestSubmit();
+						} else {
+							form.submit();
 						}
 						return true;
 					},
@@ -2241,7 +2264,7 @@ document.addEventListener('DOMContentLoaded', () => {
 					});
 					// Normalize pasted rgb()/rgba() inline colors to hex so phpBB [color=#rrggbb] accepts them cleanly
 					cleaned = cleaned.replace(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)/gi, (_, r, g, b) => {
-						const toHex = (n) => Math.max(0, Math.min(255, parseInt(n, 10))).toString(16).padStart(2, '0');
+						const toHex = (n) => Math.max(0, Math.min(255, Number.parseInt(n, 10))).toString(16).padStart(2, '0');
 						return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 					});
 					// Map standalone pasted <code> (not inside <pre>) to custom [c] BBCode when enabled
