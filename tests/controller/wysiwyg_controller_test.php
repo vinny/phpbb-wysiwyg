@@ -56,6 +56,13 @@ class DummyAuth
 
 class DummyLanguage
 {
+	public $loaded_langs = [];
+
+	public function add_lang($lang_set, $ext = '')
+	{
+		$this->loaded_langs[] = [$ext, $lang_set];
+	}
+
 	public function lang($key)
 	{
 		return $key;
