@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC2] - Unreleased
 
 ### Added
+- Added dedicated security test suite (`tests/security/security_test.php`) covering XSS tags, event handlers, obfuscated URI schemes, CSS attacks, XXE rejection, and tampered opaque envelopes.
+- Added phpBB functional tests (`tests/functional/wysiwyg_test.php`) for posting, Quick Reply, UCP preferences, signature, PM compose, and ACP settings, and enabled `RUN_FUNCTIONAL_TESTS: '1'` in `.github/workflows/tests.yml`.
 - Added Golden Master BBCode round-trip fixtures under `tests/fixtures/bbcode/` (`formatting.json`, `blocks.json`, `regressions.json`) and `tests/text_formatter/roundtrip_test.php`.
 - Added Vitest + jsdom test suite (`vitest.config.js`, `tests/javascript/security-helpers.test.js`), extracted `styles/all/template/js/src/security-helpers.js`, and added a `vitest` job to `.github/workflows/qa.yml`.
 - Added unit tests for `text_formatter/preview_renderer.php` covering cache hits, factory fallback, missing cache files, and unavailable dependencies.

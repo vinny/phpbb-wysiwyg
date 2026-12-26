@@ -28,7 +28,7 @@ jobs:
       EXTNAME: vinny/wysiwyg
       RUN_COMPOSER_INSTALL: '1'
       EPV: '1'
-      RUN_FUNCTIONAL_TESTS: '0'
+      RUN_FUNCTIONAL_TESTS: '1'
 
   frontend-lint:
     name: Lint JS & CSS
