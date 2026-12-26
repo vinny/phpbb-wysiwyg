@@ -2,7 +2,6 @@ name: Tests
 
 permissions:
   contents: read
-  pull-requests: write
 
 on:
   push:
@@ -21,6 +20,9 @@ on:
 jobs:
   call-tests:
     name: Extension tests
+    permissions:
+      contents: read
+      pull-requests: write
     uses: phpbb-extensions/test-framework/.github/workflows/tests.yml@43072d21fe930a817ad7e625a7e1a7f6d025d6b0 # 3.3.x
     with:
       EXTNAME: vinny/wysiwyg
