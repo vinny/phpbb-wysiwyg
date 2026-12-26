@@ -711,7 +711,7 @@ class converter
 							while ($temp_el->childNodes->length > 0)
 							{
 								$block = $temp_el->firstChild;
-								if ($block->nodeType === XML_ELEMENT_NODE)
+								if ($block instanceof \DOMElement)
 								{
 									$style = rtrim($block->getAttribute('style'), '; ');
 									$block->setAttribute('style', ($style !== '' ? $style . '; ' : '') . 'text-align: ' . $align . ';');
