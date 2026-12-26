@@ -16,6 +16,7 @@ import Subscript from '@tiptap/extension-subscript';
 import Highlight from '@tiptap/extension-highlight';
 import { computePosition, autoUpdate, offset, flip, shift } from '@floating-ui/dom';
 import { sanitizeUrl, sanitizePreviewHtml, quoteBBCodeAttr } from './security-helpers.js';
+import { parseEditorConfig } from './editor-config.js';
 
 
 // Expose the global integration registry for other extensions
@@ -59,31 +60,16 @@ document.addEventListener('DOMContentLoaded', () => {
 		'#message-box textarea'
 	].join(', ');
 
-	// Load translations from template variables
-	let translations = {};
+	// Load translations and config from template bootstrap element
 	const container = document.getElementById('wysiwyg-editor-container');
-	if (container) {
-		try {
-			translations = JSON.parse(container.getAttribute('data-lang') || '{}');
-		} catch (e) {
-			console.error('Failed to parse WYSIWYG language JSON', e);
-		}
-	}
-
-	const htmlToBbcodeUrl = container ? container.getAttribute('data-html-to-bbcode-url') : '';
-	const bbcodeToHtmlUrl = container ? container.getAttribute('data-bbcode-to-html-url') : '';
-	const allowToggleGlobal = container ? (container.getAttribute('data-toggle-enabled') === '1') : true;
-	const minChars = container ? Number.parseInt(container.getAttribute('data-min-chars') || '1', 10) : 1;
-	const maxChars = container ? Number.parseInt(container.getAttribute('data-max-chars') || '0', 10) : 0;
-
-	let customBbcodes = [];
-	if (container) {
-		try {
-			customBbcodes = JSON.parse(container.getAttribute('data-custom-bbcodes') || '[]');
-		} catch (e) {
-			console.error('Failed to parse custom BBCodes JSON', e);
-		}
-	}
+	const editorConfig = parseEditorConfig(container);
+	const translations = editorConfig ? editorConfig.translations : {};
+	const htmlToBbcodeUrl = editorConfig ? editorConfig.htmlToBbcodeUrl : '';
+	const bbcodeToHtmlUrl = editorConfig ? editorConfig.bbcodeToHtmlUrl : '';
+	const allowToggleGlobal = editorConfig ? editorConfig.allowToggle : true;
+	const minChars = editorConfig ? editorConfig.minChars : 1;
+	const maxChars = editorConfig ? editorConfig.maxChars : 0;
+	const customBbcodes = editorConfig ? editorConfig.customBbcodes : [];
 
 	// Helper to retrieve translated string from phpBB language system
 	function lang(key) {

@@ -1,32 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-
-function parseEditorConfig() {
-	const container = document.getElementById('wysiwyg-editor-container');
-	if (!container) {
-		return null;
-	}
-	let translations = {};
-	try {
-		translations = JSON.parse(container.getAttribute('data-lang') || '{}');
-	} catch {
-		translations = {};
-	}
-	let customBbcodes = [];
-	try {
-		customBbcodes = JSON.parse(container.getAttribute('data-custom-bbcodes') || '[]');
-	} catch {
-		customBbcodes = [];
-	}
-	return {
-		translations,
-		customBbcodes,
-		allowToggle: container.getAttribute('data-toggle-enabled') === '1',
-		minChars: Number.parseInt(container.getAttribute('data-min-chars') || '1', 10),
-		maxChars: Number.parseInt(container.getAttribute('data-max-chars') || '0', 10),
-		htmlToBbcodeUrl: container.getAttribute('data-html-to-bbcode-url') || '',
-		bbcodeToHtmlUrl: container.getAttribute('data-bbcode-to-html-url') || '',
-	};
-}
+import { parseEditorConfig } from '../../styles/all/template/js/src/editor-config.js';
 
 describe('editor bootstrap DOM parsing', () => {
 	beforeEach(() => {
@@ -34,7 +7,7 @@ describe('editor bootstrap DOM parsing', () => {
 	});
 
 	it('returns null when bootstrap container is absent (graceful fallback)', () => {
-		expect(parseEditorConfig()).toBeNull();
+		expect(parseEditorConfig(document.getElementById('wysiwyg-editor-container'))).toBeNull();
 	});
 
 	it('parses valid data-* attributes including lang and custom BBCodes', () => {
@@ -49,12 +22,14 @@ describe('editor bootstrap DOM parsing', () => {
 				data-bbcode-to-html-url="/app.php/wysiwyg/bbcode-to-html">
 			</div>
 		`;
-		const cfg = parseEditorConfig();
+		const cfg = parseEditorConfig(document.getElementById('wysiwyg-editor-container'));
 		expect(cfg.translations).toEqual({ WYSIWYG_BOLD: 'Bold' });
 		expect(cfg.customBbcodes).toEqual([{ tag: 'note', tier: 1 }]);
 		expect(cfg.allowToggle).toBe(true);
 		expect(cfg.minChars).toBe(5);
 		expect(cfg.maxChars).toBe(60000);
+		expect(cfg.htmlToBbcodeUrl).toBe('/app.php/wysiwyg/html-to-bbcode');
+		expect(cfg.bbcodeToHtmlUrl).toBe('/app.php/wysiwyg/bbcode-to-html');
 	});
 
 	it('handles malformed JSON attributes without throwing', () => {
@@ -65,7 +40,7 @@ describe('editor bootstrap DOM parsing', () => {
 				data-custom-bbcodes="[broken">
 			</div>
 		`;
-		const cfg = parseEditorConfig();
+		const cfg = parseEditorConfig(document.getElementById('wysiwyg-editor-container'));
 		expect(cfg.translations).toEqual({});
 		expect(cfg.customBbcodes).toEqual([]);
 		expect(cfg.allowToggle).toBe(false);
