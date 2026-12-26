@@ -103,7 +103,6 @@ jobs:
             extensions: []
           EOF
           php install/phpbbcli.php install /tmp/phpbb-install.yml
-          php bin/phpbbcli.php extension:enable vinny/wysiwyg
           rm -rf install
 
       - name: Install JS deps and Playwright Chromium
