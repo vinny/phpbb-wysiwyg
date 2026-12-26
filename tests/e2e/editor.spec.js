@@ -9,10 +9,13 @@ async function loginIfConfigured(page) {
 		return;
 	}
 	await page.goto('/ucp.php?mode=login');
-	await page.locator('input[name="username"]').fill(username);
-	await page.locator('input[name="password"]').fill(password);
-	await page.locator('input[name="login"]').click();
-	await page.waitForLoadState('networkidle');
+	await page.locator('#login input[name="username"]').fill(username);
+	await page.locator('#login input[name="password"]').fill(password);
+	await Promise.all([
+		page.waitForURL(url => !url.pathname.endsWith('ucp.php') || !url.search.includes('mode=login'), { timeout: 15_000 }),
+		page.locator('#login input[name="login"]').click(),
+	]);
+	await expect(page.locator('#username_logged_in, a[href*="mode=logout"]').first()).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('WYSIWYG editor E2E', () => {
@@ -38,7 +41,7 @@ test.describe('WYSIWYG editor E2E', () => {
 
 	test('toggles source mode and keeps textarea accessible', async ({ page }) => {
 		await page.goto(postingPath);
-		const toggle = page.locator('button[data-action="toggle-source"], .wysiwyg-toggle-source').first();
+		const toggle = page.locator('.wysiwyg-btn.btn-toggleSource');
 		await expect(toggle).toBeVisible();
 		await toggle.click();
 		await expect(page.locator('#message')).toBeVisible();
