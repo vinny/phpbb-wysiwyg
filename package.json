@@ -6,14 +6,17 @@
     "build": "esbuild styles/all/template/js/src/tiptap-simple.js --bundle --minify --format=iife --outfile=styles/all/template/js/tiptap-simple.js",
     "lint:js": "eslint styles/all/template/js/src/**/*.js",
     "lint:css": "stylelint \"styles/all/theme/**/*.css\"",
-    "lint": "npm run lint:js && npm run lint:css"
+    "lint": "npm run lint:js && npm run lint:css",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "esbuild": "^0.28.1",
     "eslint": "^10.8.1",
+    "jsdom": "^31.3.0",
     "stylelint": "^17.14.1",
-    "stylelint-config-standard": "^40.0.0"
+    "stylelint-config-standard": "^40.0.0",
+    "vitest": "^3.2.7"
   },
   "overrides": {
     "js-yaml": "^4.3.2"

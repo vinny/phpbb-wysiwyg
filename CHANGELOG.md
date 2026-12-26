@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC2] - Unreleased
 
 ### Added
+- Added Golden Master BBCode round-trip fixtures under `tests/fixtures/bbcode/` (`formatting.json`, `blocks.json`, `regressions.json`) and `tests/text_formatter/roundtrip_test.php`.
+- Added Vitest + jsdom test suite (`vitest.config.js`, `tests/javascript/security-helpers.test.js`), extracted `styles/all/template/js/src/security-helpers.js`, and added a `vitest` job to `.github/workflows/qa.yml`.
 - Added unit tests for `text_formatter/preview_renderer.php` covering cache hits, factory fallback, missing cache files, and unavailable dependencies.
 - Added `phpstan.neon`, `.github/workflows/qa.yml` (PHPStan + `npm audit`), and QA status badge in `README.md`.
 
