@@ -103,7 +103,7 @@ class opaque_bbcode_codec
 		{
 			foreach ($elements as $el)
 			{
-				if (!$el->hasAttributes())
+				if (!$el instanceof \DOMElement || !$el->hasAttributes())
 				{
 					continue;
 				}

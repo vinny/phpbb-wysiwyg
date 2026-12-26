@@ -30,6 +30,10 @@ class wysiwyg_test extends \phpbb_functional_test_case
 	{
 		$this->login();
 		$crawler = self::request('GET', 'viewtopic.php?t=1');
+		if ($crawler->filter('#qr_postform')->count() === 0)
+		{
+			$this->markTestSkipped('Quick Reply is disabled in the default test fixture forum.');
+		}
 		$this->assertSame(1, $crawler->filter('#wysiwyg-editor-container')->count());
 	}
 
@@ -37,7 +41,7 @@ class wysiwyg_test extends \phpbb_functional_test_case
 	{
 		$this->login();
 		$crawler = self::request('GET', 'ucp.php?i=prefs&mode=post');
-		$this->assertSame(1, $crawler->filter('input[name="user_wysiwyg_enabled"]')->count());
+		$this->assertSame(2, $crawler->filter('input[name="user_wysiwyg_enabled"]')->count());
 	}
 
 	public function test_ucp_signature_and_pm_compose_load_editor()

@@ -25,7 +25,19 @@ class roundtrip_test extends \phpbb_test_case
 		$renderer = new StubRenderer();
 		$language = new DummyLanguage();
 
-		$this->converter = new \vinny\wysiwyg\text_formatter\converter($db, $config, $parser, $renderer, null, $language);
+		$this->converter = new \vinny\wysiwyg\text_formatter\converter(
+			$db,
+			$config,
+			'./',
+			$parser,
+			$language,
+			'',
+			'',
+			null,
+			null,
+			null,
+			$renderer
+		);
 	}
 
 	public function fixture_provider()

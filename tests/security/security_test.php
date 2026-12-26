@@ -33,10 +33,15 @@ class security_test extends \phpbb_test_case
 		$this->converter = new converter(
 			new DummyDB(),
 			[],
+			'./',
 			$this->parser,
-			new StubRenderer(),
+			new DummyLanguage(),
+			'',
+			'',
+			null,
 			$this->codec,
-			new DummyLanguage()
+			null,
+			new StubRenderer()
 		);
 	}
 

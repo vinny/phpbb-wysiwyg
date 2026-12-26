@@ -130,8 +130,12 @@ class converter
 		}
 
 		// Check if trusted XML from internal phpBB caller
-		$allow_xml = ($is_trusted_xml === null) ? $this->isS9eXml($bbcode) : ($is_trusted_xml && $this->isS9eXml($bbcode));
-		if ($allow_xml)
+		if ($is_trusted_xml === true)
+		{
+			return $this->isS9eXml($bbcode) ? $this->xmlToHtml($bbcode) : '';
+		}
+
+		if ($is_trusted_xml === null && $this->isS9eXml($bbcode))
 		{
 			return $this->xmlToHtml($bbcode);
 		}
@@ -709,8 +713,8 @@ class converter
 								$block = $temp_el->firstChild;
 								if ($block->nodeType === XML_ELEMENT_NODE)
 								{
-									$style = $block->getAttribute('style');
-									$block->setAttribute('style', rtrim($style, '; ') . '; text-align: ' . $align . ';');
+									$style = rtrim($block->getAttribute('style'), '; ');
+									$block->setAttribute('style', ($style !== '' ? $style . '; ' : '') . 'text-align: ' . $align . ';');
 								}
 								$parent->appendChild($block);
 							}

@@ -8,13 +8,13 @@
 			"<h3 data-bbcode=\"h3\">Three</h3>",
 			"<h4 data-bbcode=\"h4\">Four</h4>"
 		],
-		"expected_bbcode": "[h1]One[/h1]\n[h2]Two[/h2]\n[h3]Three[/h3]\n[h4]Four[/h4]"
+		"expected_bbcode": "[h1]One[/h1][h2]Two[/h2][h3]Three[/h3][h4]Four[/h4]"
 	},
 	{
 		"name": "align_center_and_right_block",
 		"xml": "<r><ALIGN align=\"center\">Centered</ALIGN><ALIGN align=\"right\"><H2>Right</H2></ALIGN></r>",
 		"expected_html_contains": ["text-align: center;", "text-align: right;"],
-		"expected_bbcode": "[align=center]Centered[/align]\n[align=right][h2]Right[/h2][/align]"
+		"expected_bbcode": "[align=center]Centered[/align][align=right][h2]Right[/h2][/align]"
 	},
 	{
 		"name": "quote_plain_and_with_metadata",

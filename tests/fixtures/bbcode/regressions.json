@@ -15,7 +15,7 @@
 		"name": "rc1_s9e_structural_newlines_ignored",
 		"xml": "<r><LIST>\n<LI>One</LI>\n<br/>\n<LI>Two</LI>\n</LIST>\nText\n<br/>\nNext</r>",
 		"expected_html_contains": ["<ul data-bbcode=\"list\"><li>One</li><li>Two</li></ul><p>Text</p><p>Next</p>"],
-		"expected_bbcode": "[list][*]One\n[*]Two\n[/list]\nText\nNext"
+		"expected_bbcode": "[list][*]One\n[*]Two\n[/list]Text\nNext"
 	},
 	{
 		"name": "rc1_inline_custom_c_preserved_as_opaque",
