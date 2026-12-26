@@ -3110,12 +3110,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		function toggleSourceMode() {
 			if (!allowToggleGlobal) return;
-			isSourceMode = !isSourceMode;
 
-			if (isSourceMode) {
+			if (!isSourceMode) {
 				contentEl.style.opacity = '0.5';
 				exportInstanceToBBCode(instanceRecord)
 					.then(bbcode => {
+						isSourceMode = true;
 						contentEl.style.opacity = '1';
 						textarea.value = bbcode;
 						contentEl.style.display = 'none';
@@ -3144,6 +3144,7 @@ document.addEventListener('DOMContentLoaded', () => {
 				.then(data => {
 					contentEl.style.opacity = '1';
 					if (data.html !== undefined) {
+						isSourceMode = false;
 						editor.commands.setContent(data.html);
 						instanceRecord.lastExportedHtml = editor.getHTML();
 						instanceRecord.lastExportedBBCode = bbcode;

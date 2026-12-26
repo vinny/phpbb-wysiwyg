@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC2] - Unreleased
 
 ### Fixed
+- Fixed `toggleSourceMode()` flipping `isSourceMode` to `true` before calling `exportInstanceToBBCode()`, which caused switching from Visual to Source mode to return the empty textarea value instead of converting the editor content to BBCode.
 - Made Playwright E2E fail fast in `.github/workflows/performance.yml` (removed `|| true` and silent skip, added bounded server readiness check, inline SQLite install config, and triggered on `1.0.0-RC*` and PRs).
 - Extracted `styles/all/template/js/src/editor-config.js` so `tests/javascript/editor-bootstrap.test.js` imports and tests the real production `parseEditorConfig()` helper.
 - Unified URL sanitization onto an allowlist (`http`, `https`, `mailto`, relative paths) across both `security-helpers.js` and `opaque_bbcode_codec.php`, rejecting `ftp:`/`blob:`/`data:`/`vbscript:`/`javascript:` and filtering unsafe `srcset` entries.
