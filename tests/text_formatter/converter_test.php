@@ -367,6 +367,19 @@ class converter_test extends \phpbb_test_case
 		$this->converter->toHtml($xxe);
 		$this->assertEquals($xxe, $this->parser->lastTextParsed);
 
+		// Well-formed user-controlled s9e-like XML MUST go through parser by default
+		$user_xml_payloads = [
+			'<r><URL url="javascript:alert(1)">click</URL></r>',
+			'<r><IMG src="https://evil.test/x.png">x</IMG></r>',
+			'<r><ALIGN align="center">text</ALIGN></r>',
+		];
+		foreach ($user_xml_payloads as $payload)
+		{
+			$this->parser->lastTextParsed = '';
+			$this->converter->toHtml($payload);
+			$this->assertEquals($payload, $this->parser->lastTextParsed);
+		}
+
 		// Valid s9e XML is rejected when explicitly marked untrusted
 		$this->parser->lastTextParsed = '';
 		$this->converter->toHtml('<r><B>Bold</B></r>', false);

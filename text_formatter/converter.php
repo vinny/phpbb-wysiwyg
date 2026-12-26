@@ -119,25 +119,20 @@ class converter
 	* Convert BBCode to TipTap HTML
 	*
 	* @param string $bbcode
-	* @param bool|null $is_trusted_xml
+	* @param bool $is_trusted_xml Must be explicitly true only for server-side s9e XML
 	* @return string
 	*/
-	public function toHtml($bbcode, $is_trusted_xml = null)
+	public function toHtml($bbcode, $is_trusted_xml = false)
 	{
 		if (empty($bbcode))
 		{
 			return '';
 		}
 
-		// Check if trusted XML from internal phpBB caller
+		// Only bypass the parser when the caller explicitly passes trusted server-side s9e XML
 		if ($is_trusted_xml === true)
 		{
 			return $this->isS9eXml($bbcode) ? $this->xmlToHtml($bbcode) : '';
-		}
-
-		if ($is_trusted_xml === null && $this->isS9eXml($bbcode))
-		{
-			return $this->xmlToHtml($bbcode);
 		}
 
 		// Parse BBCode to XML using phpBB parser
