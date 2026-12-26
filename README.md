@@ -1,4 +1,4 @@
-# WYSIWYG editor phpBB extension [![Tests](https://github.com/vinny/phpbb-wysiwyg/actions/workflows/tests.yml/badge.svg)](https://github.com/vinny/phpbb-wysiwyg/actions/workflows/tests.yml)
+# WYSIWYG editor phpBB extension [![Tests](https://github.com/vinny/phpbb-wysiwyg/actions/workflows/tests.yml/badge.svg)](https://github.com/vinny/phpbb-wysiwyg/actions/workflows/tests.yml) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=vinny_phpbb-wysiwyg&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=vinny_phpbb-wysiwyg)
 
 Replaces the native BBCode text editor with a visual editor built on TipTap. Content is stored in the database as standard BBCode, preserving compatibility with native phpBB formatting, search indexing, notifications, and future updates.
 
