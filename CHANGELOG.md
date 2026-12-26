@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file.
 - Added `@playwright/test` to `devDependencies`, phpBB login support in `tests/e2e/editor.spec.js`, and unconditional source-mode toggle assertions.
 
 ### Added
+- Expanded Playwright E2E (`tests/e2e/editor.spec.js`) to cover content preservation across mode toggles, real topic creation/submission, editing existing posts, UCP signature/PM editors, and AJAX conversion failure resilience.
+- Expanded functional tests (`tests/functional/wysiwyg_test.php`) with edit round-trip rendering and DB verification of `wysiwyg_installed_bbcodes` tracking.
 - Added CI check in `.github/workflows/qa.yml` verifying the compiled `styles/all/template/js/tiptap-simple.js` bundle matches source.
 - Added Chromium Playwright E2E job to `.github/workflows/performance.yml`.
 - Added stateful install/rollback/reinstall migration test, expanded security tests (`blob:`, `ftp:`, `poster`, `srcset`), `tests/javascript/editor-bootstrap.test.js`, and a real phpBB posting round-trip functional test.

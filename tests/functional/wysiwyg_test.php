@@ -103,4 +103,54 @@ class wysiwyg_test extends \phpbb_functional_test_case
 		$this->assertStringContainsString('red', $content);
 		$this->assertSame(1, $crawler->filter('.content a[href="https://example.com"]')->count());
 	}
+
+	public function test_edit_existing_post_and_real_bbcode_rendering()
+	{
+		$this->login();
+		$bbcode = "[b]Bold[/b] [i]Italic[/i] [s]Strike[/s] [quote]Quoted[/quote]\n[list][*]One\n[*]Two\n[/list]";
+		$post = $this->create_topic(2, 'WYSIWYG Edit Round-trip', $bbcode);
+
+		$topic = self::request('GET', 'viewtopic.php?t=' . $post['topic_id']);
+		$html = $topic->filter('.content')->html();
+		$this->assertStringContainsString('Bold', $html);
+		$this->assertStringContainsString('Italic', $html);
+		$this->assertStringContainsString('Strike', $html);
+		$this->assertStringContainsString('Quoted', $html);
+		$this->assertStringContainsString('One', $html);
+
+		$edit_url = $topic->filter('a[href*="mode=edit"]')->attr('href');
+		$edit_page = self::request('GET', ltrim($edit_url, './'));
+		$this->assertSame(1, $edit_page->filter('#wysiwyg-editor-container')->count());
+		$initial_html = $edit_page->filter('#wysiwyg-initial-content')->text();
+		$this->assertStringContainsString('Bold', $initial_html);
+		$this->assertStringContainsString('Quoted', $initial_html);
+	}
+
+	public function test_installed_bbcodes_are_tracked_in_config_and_exist()
+	{
+		$db = $this->get_db();
+		$sql = 'SELECT config_value FROM ' . CONFIG_TABLE . " WHERE config_name = 'wysiwyg_installed_bbcodes'";
+		$result = $db->sql_query($sql);
+		$raw = (string) $db->sql_fetchfield('config_value');
+		$db->sql_freeresult($result);
+
+		$ids = array_values(array_filter(array_map('intval', explode(',', $raw)), function ($id) {
+			return $id > 0;
+		}));
+
+		$this->assertNotEmpty($ids);
+
+		$sql = 'SELECT bbcode_id FROM ' . BBCODES_TABLE . ' WHERE ' . $db->sql_in_set('bbcode_id', $ids);
+		$result = $db->sql_query($sql);
+		$found = [];
+		while ($row = $db->sql_fetchrow($result))
+		{
+			$found[] = (int) $row['bbcode_id'];
+		}
+		$db->sql_freeresult($result);
+
+		sort($ids);
+		sort($found);
+		$this->assertSame($ids, $found);
+	}
 }
