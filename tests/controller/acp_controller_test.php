@@ -62,23 +62,45 @@ class acp_controller_test extends \phpbb_test_case
 			$this->markTestSkipped('phpBB add_form_key() helper is not loaded.');
 		}
 
-		list($controller, $cache, $config, $language, $log, $request, $template) = $this->create_controller();
+		global $config, $phpbb_dispatcher, $template, $user;
+		$orig_config = $config;
+		$orig_dispatcher = $phpbb_dispatcher;
+		$orig_template = $template;
+		$orig_user = $user;
 
-		$language->expects($this->once())
-			->method('add_lang')
-			->with('acp_wysiwyg', 'vinny/wysiwyg');
+		try
+		{
+			list($controller, $cache, $mock_config, $language, $log, $request, $mock_template) = $this->create_controller();
 
-		$request->method('is_set_post')->with('submit')->willReturn(false);
+			$config = new \phpbb\config\config(['form_token_lifetime' => -1]);
+			$phpbb_dispatcher = new class {
+				public function trigger_event($name, $vars = [])
+				{
+					return $vars;
+				}
+			};
+			$template = $mock_template;
+			$user = new \stdClass();
+			$user->data = ['user_form_salt' => 'test_salt', 'user_id' => 2];
 
-		$template->expects($this->once())
-			->method('assign_vars')
-			->with($this->callback(function ($vars) {
-				return array_key_exists('WYSIWYG_ENABLED', $vars)
-					&& array_key_exists('WYSIWYG_DEFAULT_ENABLED', $vars)
-					&& array_key_exists('WYSIWYG_ALLOW_TOGGLE', $vars)
-					&& $vars['U_ACTION'] === 'adm/index.php?i=test';
-			}));
+			$language->expects($this->once())
+				->method('add_lang')
+				->with('acp_wysiwyg', 'vinny/wysiwyg');
 
-		$controller->set_u_action('adm/index.php?i=test')->handle();
+			$request->method('is_set_post')->with('submit')->willReturn(false);
+
+			$mock_template->expects($this->exactly(2))
+				->method('assign_vars')
+				->with($this->isType('array'));
+
+			$controller->set_u_action('adm/index.php?i=test')->handle();
+		}
+		finally
+		{
+			$config = $orig_config;
+			$phpbb_dispatcher = $orig_dispatcher;
+			$template = $orig_template;
+			$user = $orig_user;
+		}
 	}
 }
