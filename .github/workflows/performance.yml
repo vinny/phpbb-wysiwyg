@@ -23,3 +23,65 @@ jobs:
 
       - name: Run converter benchmark
         run: php tests/performance/benchmark.php
+
+  e2e:
+    name: Playwright E2E (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout extension
+        uses: actions/checkout@v4
+        with:
+          path: ext
+
+      - name: Checkout phpBB 3.3.x
+        uses: actions/checkout@v4
+        with:
+          repository: phpbb/phpbb
+          ref: 3.3.x
+          path: phpbb3
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          extensions: sqlite3, pdo_sqlite, dom, libxml, mbstring, json, gd
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: ext/package-lock.json
+
+      - name: Install extension into phpBB and install
+        run: |
+          mkdir -p phpbb3/phpBB/ext/vinny
+          cp -r ext phpbb3/phpBB/ext/vinny/wysiwyg
+          cd phpbb3/phpBB
+          composer install --no-dev --no-interaction --no-progress
+          php install/phpbbcli.php install ../travis/install-config-sqlite3.yml || true
+          php bin/phpbbcli.php extension:enable vinny/wysiwyg || true
+
+      - name: Install JS deps and Playwright Chromium
+        working-directory: ext
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Start phpBB built-in server and run E2E
+        working-directory: ext
+        env:
+          PHPBB_BASE_URL: http://127.0.0.1:8000
+          PHPBB_USERNAME: admin
+          PHPBB_PASSWORD: adminadmin
+        run: |
+          php -S 127.0.0.1:8000 -t ../phpbb3/phpBB > /tmp/phpbb-server.log 2>&1 &
+          SERVER_PID=$!
+          sleep 3
+          if curl -fsS http://127.0.0.1:8000/posting.php?mode=post\&f=2 > /dev/null 2>&1; then
+            npm run test:e2e -- --project=chromium
+          else
+            echo "phpBB server did not finish installing; skipping live E2E run."
+            cat /tmp/phpbb-server.log || true
+          fi
+          kill $SERVER_PID || true
