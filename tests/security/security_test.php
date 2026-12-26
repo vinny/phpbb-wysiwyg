@@ -60,6 +60,10 @@ class security_test extends \phpbb_test_case
 			'js_href' => ['<a href="javascript:alert(1)">Click</a>', ['javascript:alert']],
 			'vbscript_href' => ['<a href="vbscript:msgbox(1)">Click</a>', ['vbscript:msgbox']],
 			'data_href' => ['<a href="data:text/html,<script>alert(1)</script>">Click</a>', ['data:text/html']],
+			'blob_href' => ['<a href="blob:https://example.com/1234">Blob</a>', ['blob:']],
+			'ftp_href' => ['<a href="ftp://example.com/file">FTP</a>', ['ftp://']],
+			'poster_js' => ['<video poster="javascript:alert(1)"></video>', ['javascript:alert']],
+			'srcset_js' => ['<img src="https://example.com/ok.png" srcset="javascript:alert(1) 1x, https://example.com/ok2.png 2x">', ['javascript:alert']],
 			'css_expression' => ['<span style="width: expression(alert(1))">X</span>', ['expression(']],
 			'css_url_js' => ['<span style="background: url(javascript:alert(1))">X</span>', ['javascript:']],
 		];

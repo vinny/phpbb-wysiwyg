@@ -1,5 +1,26 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeUrl, sanitizePreviewHtml, quoteBBCodeAttr } from '../../styles/all/template/js/src/security-helpers.js';
+import { isAllowedUrl, sanitizeUrl, sanitizePreviewHtml, quoteBBCodeAttr } from '../../styles/all/template/js/src/security-helpers.js';
+
+describe('isAllowedUrl', () => {
+	it('allows relative paths and http/https/mailto schemes', () => {
+		expect(isAllowedUrl('https://example.com')).toBe(true);
+		expect(isAllowedUrl('http://example.com/path?a=1')).toBe(true);
+		expect(isAllowedUrl('mailto:user@example.com')).toBe(true);
+		expect(isAllowedUrl('/viewtopic.php?t=1')).toBe(true);
+		expect(isAllowedUrl('#section')).toBe(true);
+		expect(isAllowedUrl('./file.png')).toBe(true);
+		expect(isAllowedUrl('../file.png')).toBe(true);
+	});
+
+	it('rejects disallowed schemes including ftp, blob, data, vbscript, javascript', () => {
+		expect(isAllowedUrl('javascript:alert(1)')).toBe(false);
+		expect(isAllowedUrl('java\tscript:alert(1)')).toBe(false);
+		expect(isAllowedUrl('vbscript:msgbox(1)')).toBe(false);
+		expect(isAllowedUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+		expect(isAllowedUrl('blob:https://example.com/uuid')).toBe(false);
+		expect(isAllowedUrl('ftp://example.com/file.zip')).toBe(false);
+	});
+});
 
 describe('sanitizeUrl', () => {
 	it('returns empty string for falsy or dangerous schemes', () => {
@@ -9,11 +30,14 @@ describe('sanitizeUrl', () => {
 		expect(sanitizeUrl('  JaVaScRiPt:alert(1)')).toBe('');
 		expect(sanitizeUrl('vbscript:msgbox(1)')).toBe('');
 		expect(sanitizeUrl('data:text/html,<script>alert(1)</script>')).toBe('');
+		expect(sanitizeUrl('blob:https://example.com/id')).toBe('');
+		expect(sanitizeUrl('ftp://example.com/file')).toBe('');
 	});
 
-	it('allows safe absolute and relative URLs', () => {
+	it('allows safe absolute and relative URLs including unicode paths', () => {
 		expect(sanitizeUrl('https://example.com')).toBe('https://example.com');
 		expect(sanitizeUrl('http://example.com/path')).toBe('http://example.com/path');
+		expect(sanitizeUrl('https://example.com/olá%20mundo')).toBe('https://example.com/olá%20mundo');
 		expect(sanitizeUrl('mailto:user@example.com')).toBe('mailto:user@example.com');
 		expect(sanitizeUrl('/viewtopic.php?t=1')).toBe('/viewtopic.php?t=1');
 		expect(sanitizeUrl('#section')).toBe('#section');
@@ -51,12 +75,16 @@ describe('sanitizePreviewHtml', () => {
 		expect(clean).toContain('src="https://example.com/a.png"');
 	});
 
-	it('neutralizes dangerous URL schemes including control-character obfuscation', () => {
-		const dirty = '<a href="java\tscript:alert(1)">Bad</a><a href="data:text/html,hi">Data</a><a href="/safe">Safe</a>';
+	it('neutralizes dangerous URL schemes including control-character obfuscation, blob, ftp, poster, and srcset', () => {
+		const dirty = '<a href="java\tscript:alert(1)">Bad</a><a href="data:text/html,hi">Data</a><a href="blob:https://x.test/1">Blob</a><a href="ftp://x.test/a">FTP</a><video poster="javascript:alert(1)"></video><img src="https://example.com/a.png" srcset="javascript:alert(1) 1x, https://example.com/b.png 2x"><a href="/safe">Safe</a>';
 		const clean = sanitizePreviewHtml(dirty);
 		expect(clean).toContain('href="#"');
 		expect(clean).not.toContain('script:alert');
 		expect(clean).not.toContain('data:text/html');
+		expect(clean).not.toContain('blob:');
+		expect(clean).not.toContain('ftp://');
+		expect(clean).toContain('poster="#"');
+		expect(clean).toContain('srcset="https://example.com/b.png 2x"');
 		expect(clean).toContain('href="/safe"');
 	});
 

@@ -118,6 +118,34 @@ class opaque_bbcode_codec
 					{
 						$to_remove[] = $attr->nodeName;
 					}
+					else if ($name === 'srcset' && $val !== '')
+					{
+						$safe_entries = [];
+						foreach (explode(',', $val) as $entry)
+						{
+							$entry = trim($entry);
+							if ($entry === '')
+							{
+								continue;
+							}
+							$url_part = preg_split('/\s+/', $entry)[0];
+							$is_rel = ($url_part[0] === '/' || $url_part[0] === '#' || $url_part[0] === '?' || strncmp($url_part, './', 2) === 0 || strncmp($url_part, '../', 3) === 0);
+							$is_safe = (bool) preg_match('/^(?:https?|mailto):/i', preg_replace('/[\s\x00-\x1f]+/', '', $url_part));
+							$has_sch = (bool) preg_match('/^[a-z][a-z0-9+.\-]*:/i', preg_replace('/[\s\x00-\x1f]+/', '', $url_part));
+							if ($is_rel || ($has_sch && $is_safe))
+							{
+								$safe_entries[] = $entry;
+							}
+						}
+						if (empty($safe_entries))
+						{
+							$to_remove[] = $attr->nodeName;
+						}
+						else
+						{
+							$el->setAttribute($attr->nodeName, implode(', ', $safe_entries));
+						}
+					}
 					else if (in_array($name, $url_attrs, true) && $val !== '')
 					{
 						$is_relative = ($val[0] === '/' || $val[0] === '#' || $val[0] === '?' || strncmp($val, './', 2) === 0 || strncmp($val, '../', 3) === 0);

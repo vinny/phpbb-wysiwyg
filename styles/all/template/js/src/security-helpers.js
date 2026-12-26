@@ -1,14 +1,47 @@
-// Safe URL sanitization protecting against XSS (javascript:, data:, vbscript:)
-export function sanitizeUrl(url) {
-	if (!url) return '';
+const ALLOWED_URL_SCHEMES = /^(?:https?|mailto):/i;
+const URL_ATTRS = ['href', 'src', 'action', 'formaction', 'xlink:href', 'poster'];
+
+// Check whether a URL uses an allowed relative path or scheme (allowlist: http, https, mailto)
+export function isAllowedUrl(url) {
+	if (!url || typeof url !== 'string') return false;
 	const trimmed = url.trim();
-	if (/^(javascript|vbscript|data):/i.test(trimmed)) {
+	if (!trimmed) return false;
+	const isRelative = trimmed.startsWith('/') || trimmed.startsWith('#') || trimmed.startsWith('?') || trimmed.startsWith('./') || trimmed.startsWith('../');
+	if (isRelative) return true;
+	const normalized = Array.from(trimmed).filter(ch => ch.charCodeAt(0) > 32).join('');
+	if (/^[a-z][a-z0-9+.-]*:/i.test(normalized)) {
+		return ALLOWED_URL_SCHEMES.test(normalized);
+	}
+	return false;
+}
+
+// Safe URL sanitization using an allowlist (relative, http, https, mailto)
+export function sanitizeUrl(url) {
+	if (!url || typeof url !== 'string') return '';
+	const trimmed = url.trim();
+	if (!trimmed) return '';
+	if (isAllowedUrl(trimmed)) {
+		return trimmed;
+	}
+	const normalized = Array.from(trimmed).filter(ch => ch.charCodeAt(0) > 32).join('');
+	if (/^[a-z][a-z0-9+.-]*:/i.test(normalized)) {
 		return '';
 	}
-	if (!/^(https?:\/\/|mailto:|ftp:\/\/|\/|#)/i.test(trimmed)) {
-		return `https://${trimmed}`;
-	}
-	return trimmed;
+	return `https://${trimmed}`;
+}
+
+// Filter unsafe URL candidates from a srcset attribute value
+function sanitizeSrcset(srcset) {
+	if (!srcset || typeof srcset !== 'string') return '';
+	return srcset
+		.split(',')
+		.map(entry => entry.trim())
+		.filter(Boolean)
+		.filter(entry => {
+			const urlPart = entry.split(/\s+/)[0];
+			return isAllowedUrl(urlPart);
+		})
+		.join(', ');
 }
 
 // Defense-in-depth client-side HTML sanitizer for live rendered custom BBCode previews
@@ -25,13 +58,18 @@ export function sanitizePreviewHtml(html) {
 				const val = attr.value.trim();
 				if (name.startsWith('on') || name === 'srcdoc') {
 					el.removeAttribute(attr.name);
-				} else if (['href', 'src', 'action', 'formaction', 'xlink:href', 'poster'].includes(name)) {
+				} else if (name === 'srcset') {
+					const cleanSrcset = sanitizeSrcset(val);
+					if (cleanSrcset) {
+						el.setAttribute(attr.name, cleanSrcset);
+					} else {
+						el.removeAttribute(attr.name);
+					}
+				} else if (URL_ATTRS.includes(name)) {
 					if (!val) return;
-					const isRelative = val.startsWith('/') || val.startsWith('#') || val.startsWith('?') || val.startsWith('./') || val.startsWith('../');
-					const isSafeScheme = /^(?:https?|mailto):/i.test(val);
 					const normalized = Array.from(val).filter(ch => ch.charCodeAt(0) > 32).join('');
 					const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(normalized);
-					if (!isRelative && hasScheme && !isSafeScheme) {
+					if (hasScheme && !isAllowedUrl(val)) {
 						el.setAttribute(attr.name, '#');
 					}
 				} else if (name === 'style') {
