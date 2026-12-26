@@ -59,10 +59,17 @@ class opaque_bbcode_codec
 		}
 
 		$dom = new \DOMDocument('1.0', 'UTF-8');
-		libxml_use_internal_errors(true);
-		$wrapped = '<div>' . $html . '</div>';
-		$loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
-		libxml_clear_errors();
+		$prev_errors = libxml_use_internal_errors(true);
+		try
+		{
+			$wrapped = '<div>' . $html . '</div>';
+			$loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+		}
+		finally
+		{
+			libxml_clear_errors();
+			libxml_use_internal_errors($prev_errors);
+		}
 
 		if (!$loaded || !$dom->documentElement)
 		{
