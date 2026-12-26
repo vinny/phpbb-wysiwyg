@@ -1163,7 +1163,16 @@ class converter
 
 						$inner_source = $content_container ?: $child;
 						$inner_content = $this->htmlNodeToBBCode($inner_source);
-						$bbcode .= '[' . $tag . $attr_str . ']' . $inner_content . '[/' . $tag . ']';
+						$rendered_tag = '[' . $tag . $attr_str . ']' . $inner_content . '[/' . $tag . ']';
+						if ($tag !== 'align' && in_array($tag, ['h1', 'h2', 'h3', 'h4', 'p', 'div'], true))
+						{
+							$style = $child->getAttribute('style');
+							if ($style && preg_match('/text-align:\s*([^;]+)/', $style, $matches))
+							{
+								$rendered_tag = '[align=' . trim($matches[1]) . ']' . $rendered_tag . '[/align]';
+							}
+						}
+						$bbcode .= $rendered_tag;
 					}
 					continue;
 				}
