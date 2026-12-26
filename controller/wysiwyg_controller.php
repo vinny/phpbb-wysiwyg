@@ -93,7 +93,7 @@ class wysiwyg_controller
 			return new JsonResponse(['error' => $this->language->lang('FORM_INVALID')], 400);
 		}
 
-		if (function_exists('check_link_hash') && !check_link_hash($this->request->variable('hash', ''), 'vinny_wysiwyg'))
+		if (!function_exists('check_link_hash') || !check_link_hash($this->request->variable('hash', ''), 'vinny_wysiwyg'))
 		{
 			return new JsonResponse(['error' => $this->language->lang('FORM_INVALID')], 403);
 		}
@@ -151,8 +151,14 @@ class wysiwyg_controller
 		}
 
 		// Input from client request must never be treated as trusted server-side s9e XML
-		$html = $this->converter->toHtml($bbcode, false);
-
-		return new JsonResponse(['html' => $html]);
+		try
+		{
+			$html = $this->converter->toHtml($bbcode, false);
+			return new JsonResponse(['html' => $html]);
+		}
+		catch (\Exception $e)
+		{
+			return new JsonResponse(['error' => $this->language->lang('WYSIWYG_EXPORT_ERROR')], 400);
+		}
 	}
 }

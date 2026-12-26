@@ -144,15 +144,35 @@ class converter
 	}
 
 	/**
-	* Check if a string is already s9e XML (starts with <r> or <t> root element)
+	* Check if a string is already s9e XML (matching <r>...</r> or <t>...</t> root element without DTD/entities)
 	*
 	* @param string $text
 	* @return bool
 	*/
 	protected function isS9eXml($text)
 	{
-		$trimmed = ltrim($text);
-		return (strncmp($trimmed, '<r>', 3) === 0 || strncmp($trimmed, '<t>', 3) === 0);
+		if (!is_string($text))
+		{
+			return false;
+		}
+
+		$trimmed = trim($text);
+		if ($trimmed === '' || stripos($trimmed, '<!DOCTYPE') !== false || stripos($trimmed, '<!ENTITY') !== false)
+		{
+			return false;
+		}
+
+		if (strncmp($trimmed, '<r>', 3) === 0)
+		{
+			return substr($trimmed, -4) === '</r>';
+		}
+
+		if (strncmp($trimmed, '<t>', 3) === 0)
+		{
+			return substr($trimmed, -4) === '</t>';
+		}
+
+		return false;
 	}
 
 	/**
@@ -169,14 +189,19 @@ class converter
 		}
 
 		$dom = new \DOMDocument();
-		// Prevent loading external entities and parse safely
-		libxml_use_internal_errors(true);
-
-		// Wrap in a div to ensure a single root element and parse UTF-8 correctly
-		$html = '<div>' . $html . '</div>';
-		$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
-
-		libxml_clear_errors();
+		// Prevent loading external entities and parse safely while restoring libxml error state
+		$prev_errors = libxml_use_internal_errors(true);
+		try
+		{
+			// Wrap in a div to ensure a single root element and parse UTF-8 correctly
+			$html = '<div>' . $html . '</div>';
+			$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+		}
+		finally
+		{
+			libxml_clear_errors();
+			libxml_use_internal_errors($prev_errors);
+		}
 
 		$bbcode = $this->htmlNodeToBBCode($dom->documentElement);
 
@@ -195,13 +220,19 @@ class converter
 	protected function xmlToHtml($xml)
 	{
 		$dom = new \DOMDocument();
-		libxml_use_internal_errors(true);
-		if (!$dom->loadXML($xml, LIBXML_NONET))
+		$prev_errors = libxml_use_internal_errors(true);
+		try
+		{
+			if (!$dom->loadXML($xml, LIBXML_NONET))
+			{
+				return '';
+			}
+		}
+		finally
 		{
 			libxml_clear_errors();
-			return '';
+			libxml_use_internal_errors($prev_errors);
 		}
-		libxml_clear_errors();
 
 		$html_dom = new \DOMDocument();
 		$root = $html_dom->createElement('div');
