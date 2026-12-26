@@ -4,7 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [1.0.0-RC2] - Unreleased
 
+### Added
+- Added unit tests for `text_formatter/preview_renderer.php` covering cache hits, factory fallback, missing cache files, and unavailable dependencies.
+- Added `phpstan.neon`, `.github/workflows/qa.yml` (PHPStan + `npm audit`), and QA status badge in `README.md`.
+
+### Security
+- Hardened `converter::isS9eXml()` to require matching `<r>...</r>` or `<t>...</t>` root tags and reject `<!DOCTYPE` / `<!ENTITY` declarations.
+- Restored previous `libxml_use_internal_errors()` state inside `try`/`finally` blocks in `converter::toBBCode()` and `converter::xmlToHtml()`.
+- Made CSRF check in `wysiwyg_controller::validate_request()` fail closed when `check_link_hash()` is unavailable and caught unexpected exceptions in `bbcode_to_html()`.
+
 ### Changed
+- Expanded `converter_test.php` and `wysiwyg_controller_test.php` for XML validation, `libxml` state restoration, CSRF rejection, payload limits, untrusted XML flag, and exception masking.
 - Moved editor UI translation strings from `language/en/common.php` into `language/en/editor.php` (keeping the `WYSIWYG_` prefix) and removed unused translation keys.
 - Replaced `main_listener::get_wysiwyg_lang_json()` with a trimmed `data-lang` map built in `styles/all/template/wysiwyg_bootstrap.html` containing only the 72 keys used by the JavaScript editor.
 - Loaded `editor.php` on demand before BBCode-to-HTML conversion in `main_listener` and in `wysiwyg_controller::validate_request()`.

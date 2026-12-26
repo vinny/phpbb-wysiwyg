@@ -1,0 +1,51 @@
+name: QA
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - '1.0.0-RC*'
+      - dev/*
+  pull_request:
+    branches:
+      - main
+      - master
+      - '1.0.0-RC*'
+      - dev/*
+
+jobs:
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: phpstan
+
+      - name: Run PHPStan
+        run: phpstan analyse --no-progress --memory-limit=512M
+
+  npm-audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Check production dependency advisories
+        run: npm audit --omit=dev --audit-level=high

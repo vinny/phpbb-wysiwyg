@@ -1,0 +1,18 @@
+parameters:
+	level: 3
+	paths:
+		- acp
+		- controller
+		- event
+		- migrations
+		- text_formatter
+	ignoreErrors:
+		- '#Function (append_sid|add_form_key|check_form_key|confirm_box|generate_link_hash|check_link_hash|trigger_error|adm_back_link|utf8_clean_string) not found\.#'
+		- '#Constant (IN_PHPBB|BBCODES_TABLE|BBCODE_LIMIT|NUM_CORE_BBCODES|PHPBB_ROOT_PATH) not found\.#'
+		- '#Class phpbb\\.* not found\.#'
+		- '#Class s9e\\.* not found\.#'
+		- '#Class Symfony\\.* not found\.#'
+		- '#unknown class phpbb\\.*#'
+		- '#unknown class s9e\\.*#'
+		- '#unknown class Symfony\\.*#'
+	reportUnmatchedIgnoredErrors: false
