@@ -802,8 +802,24 @@ document.addEventListener('DOMContentLoaded', () => {
 							if (!isRelative && hasScheme && !isSafeScheme) {
 								el.setAttribute(attr.name, '#');
 							}
-						} else if (name === 'style' && /expression\s*\(|javascript\s*:|vbscript\s*:|url\s*\(\s*["']?\s*(?:javascript|vbscript|data)\s*:/i.test(val)) {
-							el.removeAttribute(attr.name);
+						} else if (name === 'style') {
+							const styleCompact = val.toLowerCase().replace(/\s+/g, '');
+							if (
+								styleCompact.includes('expression(') ||
+								styleCompact.includes('javascript:') ||
+								styleCompact.includes('vbscript:') ||
+								styleCompact.includes('url(javascript:') ||
+								styleCompact.includes('url("javascript:') ||
+								styleCompact.includes("url('javascript:") ||
+								styleCompact.includes('url(vbscript:') ||
+								styleCompact.includes('url("vbscript:') ||
+								styleCompact.includes("url('vbscript:") ||
+								styleCompact.includes('url(data:') ||
+								styleCompact.includes('url("data:') ||
+								styleCompact.includes("url('data:")
+							) {
+								el.removeAttribute(attr.name);
+							}
 						}
 					});
 				});
