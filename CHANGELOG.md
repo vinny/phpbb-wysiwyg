@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC2] - Unreleased
 
 ### Added
+- Added Playwright E2E configuration and starter specs (`playwright.config.js`, `tests/e2e/editor.spec.js`) targeting Chromium, Firefox, and WebKit.
+- Added CLI performance benchmark (`tests/performance/benchmark.php`) for `1 KB` to `512 KB` payloads and scheduled `.github/workflows/performance.yml`.
 - Added dedicated security test suite (`tests/security/security_test.php`) covering XSS tags, event handlers, obfuscated URI schemes, CSS attacks, XXE rejection, and tampered opaque envelopes.
 - Added phpBB functional tests (`tests/functional/wysiwyg_test.php`) for posting, Quick Reply, UCP preferences, signature, PM compose, and ACP settings, and enabled `RUN_FUNCTIONAL_TESTS: '1'` in `.github/workflows/tests.yml`.
 - Added Golden Master BBCode round-trip fixtures under `tests/fixtures/bbcode/` (`formatting.json`, `blocks.json`, `regressions.json`) and `tests/text_formatter/roundtrip_test.php`.
