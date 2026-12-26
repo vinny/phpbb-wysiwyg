@@ -1,0 +1,140 @@
+name: Performance & E2E
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+      - '1.0.0-RC*'
+  pull_request:
+    branches:
+      - main
+      - '1.0.0-RC*'
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
+
+jobs:
+  perf-benchmark:
+    name: PHP Converter Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+
+      - name: Run converter benchmark
+        run: php tests/performance/benchmark.php
+
+  e2e:
+    name: Playwright E2E (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout extension
+        uses: actions/checkout@v4
+        with:
+          path: ext
+
+      - name: Checkout phpBB 3.3.x
+        uses: actions/checkout@v4
+        with:
+          repository: phpbb/phpbb
+          ref: 3.3.x
+          path: phpbb3
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          extensions: sqlite3, pdo_sqlite, dom, libxml, mbstring, json, gd
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: ext/package-lock.json
+
+      - name: Install phpBB with SQLite and enable extension
+        run: |
+          mkdir -p phpbb3/phpBB/ext/vinny
+          cp -r ext phpbb3/phpBB/ext/vinny/wysiwyg
+          cd phpbb3/phpBB
+          composer install --no-dev --no-interaction --no-progress
+          cat << 'EOF' > /tmp/phpbb-install.yml
+          installer:
+            admin:
+              name: admin
+              password: adminadmin
+              email: admin@example.org
+            board:
+              lang: en
+              name: phpBB Test
+              description: E2E test board
+            database:
+              dbms: sqlite3
+              dbhost: /tmp/phpbb-e2e.sqlite3
+              dbport: ''
+              dbuser: ''
+              dbpasswd: ''
+              dbname: ''
+              table_prefix: phpbb_
+            email:
+              enabled: false
+              smtp_delivery: false
+              smtp_host: ''
+              smtp_port: 25
+              smtp_auth: PLAIN
+              smtp_user: ''
+              smtp_pass: ''
+            server:
+              cookie_secure: false
+              server_protocol: http://
+              force_server_vars: false
+              server_name: 127.0.0.1
+              server_port: 8000
+              script_path: /
+            extensions: []
+          EOF
+          php install/phpbbcli.php install /tmp/phpbb-install.yml
+          rm -rf install
+
+      - name: Install JS deps and Playwright Chromium
+        working-directory: ext
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Start phpBB built-in server and run E2E
+        working-directory: ext
+        env:
+          PHPBB_BASE_URL: http://127.0.0.1:8000
+          PHPBB_USERNAME: admin
+          PHPBB_PASSWORD: adminadmin
+        run: |
+          php -S 127.0.0.1:8000 -t ../phpbb3/phpBB > /tmp/phpbb-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID || true' EXIT
+
+          READY=0
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8000/ > /dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "phpBB server failed to become ready."
+            cat /tmp/phpbb-server.log || true
+            exit 1
+          fi
+
+          npm run test:e2e -- --project=chromium

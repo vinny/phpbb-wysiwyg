@@ -59,10 +59,17 @@ class opaque_bbcode_codec
 		}
 
 		$dom = new \DOMDocument('1.0', 'UTF-8');
-		libxml_use_internal_errors(true);
-		$wrapped = '<div>' . $html . '</div>';
-		$loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
-		libxml_clear_errors();
+		$prev_errors = libxml_use_internal_errors(true);
+		try
+		{
+			$wrapped = '<div>' . $html . '</div>';
+			$loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+		}
+		finally
+		{
+			libxml_clear_errors();
+			libxml_use_internal_errors($prev_errors);
+		}
 
 		if (!$loaded || !$dom->documentElement)
 		{
@@ -96,7 +103,7 @@ class opaque_bbcode_codec
 		{
 			foreach ($elements as $el)
 			{
-				if (!$el->hasAttributes())
+				if (!$el instanceof \DOMElement || !$el->hasAttributes())
 				{
 					continue;
 				}
@@ -110,6 +117,34 @@ class opaque_bbcode_codec
 					if (strpos($name, 'on') === 0 || $name === 'srcdoc')
 					{
 						$to_remove[] = $attr->nodeName;
+					}
+					else if ($name === 'srcset' && $val !== '')
+					{
+						$safe_entries = [];
+						foreach (explode(',', $val) as $entry)
+						{
+							$entry = trim($entry);
+							if ($entry === '')
+							{
+								continue;
+							}
+							$url_part = preg_split('/\s+/', $entry)[0];
+							$is_rel = ($url_part[0] === '/' || $url_part[0] === '#' || $url_part[0] === '?' || strncmp($url_part, './', 2) === 0 || strncmp($url_part, '../', 3) === 0);
+							$is_safe = (bool) preg_match('/^(?:https?|mailto):/i', preg_replace('/[\s\x00-\x1f]+/', '', $url_part));
+							$has_sch = (bool) preg_match('/^[a-z][a-z0-9+.\-]*:/i', preg_replace('/[\s\x00-\x1f]+/', '', $url_part));
+							if ($is_rel || ($has_sch && $is_safe))
+							{
+								$safe_entries[] = $entry;
+							}
+						}
+						if (empty($safe_entries))
+						{
+							$to_remove[] = $attr->nodeName;
+						}
+						else
+						{
+							$el->setAttribute($attr->nodeName, implode(', ', $safe_entries));
+						}
 					}
 					else if (in_array($name, $url_attrs, true) && $val !== '')
 					{

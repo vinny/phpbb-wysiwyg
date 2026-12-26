@@ -348,4 +348,59 @@ class converter_test extends \phpbb_test_case
 		// Trusted XML flag with invalid XML returns empty string
 		$this->assertEquals('', $this->converter->toHtml('<r><unclosed>', true));
 	}
+
+	public function test_isS9eXml_validation_and_libxml_state_restoration()
+	{
+		// User text merely starting with <r> or <t> without matching closing tag must go through parser
+		$this->parser->xmlToReturn = '<t>escaped text</t>';
+		$this->parser->lastTextParsed = '';
+		$this->converter->toHtml('<r> user wrote this without closing');
+		$this->assertEquals('<r> user wrote this without closing', $this->parser->lastTextParsed);
+
+		$this->parser->lastTextParsed = '';
+		$this->converter->toHtml('<t> user wrote this without closing');
+		$this->assertEquals('<t> user wrote this without closing', $this->parser->lastTextParsed);
+
+		// DTD/ENTITY payloads must never be accepted as trusted XML
+		$this->parser->lastTextParsed = '';
+		$xxe = '<r><!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>&xxe;</r>';
+		$this->converter->toHtml($xxe);
+		$this->assertEquals($xxe, $this->parser->lastTextParsed);
+
+		// Well-formed user-controlled s9e-like XML MUST go through parser by default
+		$user_xml_payloads = [
+			'<r><URL url="javascript:alert(1)">click</URL></r>',
+			'<r><IMG src="https://evil.test/x.png">x</IMG></r>',
+			'<r><ALIGN align="center">text</ALIGN></r>',
+		];
+		foreach ($user_xml_payloads as $payload)
+		{
+			$this->parser->lastTextParsed = '';
+			$this->converter->toHtml($payload);
+			$this->assertEquals($payload, $this->parser->lastTextParsed);
+		}
+
+		// Valid s9e XML is rejected when explicitly marked untrusted
+		$this->parser->lastTextParsed = '';
+		$this->converter->toHtml('<r><B>Bold</B></r>', false);
+		$this->assertEquals('<r><B>Bold</B></r>', $this->parser->lastTextParsed);
+
+		// libxml_use_internal_errors state must be restored in toBBCode and xmlToHtml
+		$original = libxml_use_internal_errors(false);
+		try
+		{
+			$this->converter->toBBCode('<p>Valid</p>');
+			$this->assertFalse(libxml_use_internal_errors());
+
+			$this->converter->toBBCode('<p><div>Broken');
+			$this->assertFalse(libxml_use_internal_errors());
+
+			$this->assertEquals('', $this->converter->toHtml('<r><unclosed></r>', true));
+			$this->assertFalse(libxml_use_internal_errors());
+		}
+		finally
+		{
+			libxml_use_internal_errors($original);
+		}
+	}
 }

@@ -1,0 +1,36 @@
+[
+	{
+		"name": "rc1_list_p_wrapper_no_double_newlines",
+		"input_html": "<ul data-bbcode=\"list\"><li><p>Item 1</p></li><li><p>Item 2</p></li></ul>",
+		"expected_bbcode": "[list][*]Item 1\n[*]Item 2\n[/list]"
+	},
+	{
+		"name": "rc1_preview_blank_lines_no_hardbreak",
+		"xml": "<r>First<br/>\n<br/>\nSecond</r>",
+		"expected_html_contains": ["<p>First</p><p></p><p>Second</p>"],
+		"expected_html_excludes": ["<p><br></p>"],
+		"expected_bbcode": "First\n\nSecond"
+	},
+	{
+		"name": "rc1_s9e_structural_newlines_ignored",
+		"xml": "<r><LIST>\n<LI>One</LI>\n<br/>\n<LI>Two</LI>\n</LIST>\nText\n<br/>\nNext</r>",
+		"expected_html_contains": ["<ul data-bbcode=\"list\"><li>One</li><li>Two</li></ul><p>Text</p><p>Next</p>"],
+		"expected_bbcode": "[list][*]One\n[*]Two\n[/list]Text\nNext"
+	},
+	{
+		"name": "rc1_inline_custom_c_preserved_as_opaque",
+		"xml": "<r><C><s>[c]</s>inline code<e>[/c]</e></C></r>",
+		"expected_html_contains": ["data-opaque-bbcode=\"true\"", "data-opaque-payload="],
+		"expected_bbcode": "[c]inline code[/c]"
+	},
+	{
+		"name": "rc1_table_header_cell_exports_to_td",
+		"input_html": "<table data-bbcode=\"table\"><tr><th data-bbcode=\"td\">Head</th></tr><tr><td data-bbcode=\"td\">Cell</td></tr></table>",
+		"expected_bbcode": "[table][tr][td]Head[/td][/tr][tr][td]Cell[/td][/tr][/table]"
+	},
+	{
+		"name": "rc1_emoji_and_smiley_roundtrip",
+		"input_html": "<p><img class=\"emoji\" src=\"https://cdn.example/twemoji/1f600.svg\" alt=\"😀\"> <img class=\"smiley\" src=\"/smilies/smile.gif\" data-smiley=\":)\" alt=\":)\"></p>",
+		"expected_bbcode": "😀 :)"
+	}
+]

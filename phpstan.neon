@@ -1,0 +1,14 @@
+parameters:
+	level: 3
+	bootstrapFiles:
+		- tests/phpstan-bootstrap.php
+	paths:
+		- acp
+		- controller
+		- event
+		- migrations
+		- text_formatter
+	ignoreErrors:
+		- '#Call to an undefined method DOMNode(::|)\b(getAttribute|hasAttribute|getElementsByTagName)\(\)\.#'
+		- '#Call to an undefined method \(DOMNode\|false\)::getElementsByTagName\(\)\.#'
+	reportUnmatchedIgnoredErrors: false

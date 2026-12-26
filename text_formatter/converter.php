@@ -119,21 +119,20 @@ class converter
 	* Convert BBCode to TipTap HTML
 	*
 	* @param string $bbcode
-	* @param bool|null $is_trusted_xml
+	* @param bool $is_trusted_xml Must be explicitly true only for server-side s9e XML
 	* @return string
 	*/
-	public function toHtml($bbcode, $is_trusted_xml = null)
+	public function toHtml($bbcode, $is_trusted_xml = false)
 	{
 		if (empty($bbcode))
 		{
 			return '';
 		}
 
-		// Check if trusted XML from internal phpBB caller
-		$allow_xml = ($is_trusted_xml === null) ? $this->isS9eXml($bbcode) : ($is_trusted_xml && $this->isS9eXml($bbcode));
-		if ($allow_xml)
+		// Only bypass the parser when the caller explicitly passes trusted server-side s9e XML
+		if ($is_trusted_xml === true)
 		{
-			return $this->xmlToHtml($bbcode);
+			return $this->isS9eXml($bbcode) ? $this->xmlToHtml($bbcode) : '';
 		}
 
 		// Parse BBCode to XML using phpBB parser
@@ -144,15 +143,35 @@ class converter
 	}
 
 	/**
-	* Check if a string is already s9e XML (starts with <r> or <t> root element)
+	* Check if a string is already s9e XML (matching <r>...</r> or <t>...</t> root element without DTD/entities)
 	*
 	* @param string $text
 	* @return bool
 	*/
 	protected function isS9eXml($text)
 	{
-		$trimmed = ltrim($text);
-		return (strncmp($trimmed, '<r>', 3) === 0 || strncmp($trimmed, '<t>', 3) === 0);
+		if (!is_string($text))
+		{
+			return false;
+		}
+
+		$trimmed = trim($text);
+		if ($trimmed === '' || stripos($trimmed, '<!DOCTYPE') !== false || stripos($trimmed, '<!ENTITY') !== false)
+		{
+			return false;
+		}
+
+		if (strncmp($trimmed, '<r>', 3) === 0)
+		{
+			return substr($trimmed, -4) === '</r>';
+		}
+
+		if (strncmp($trimmed, '<t>', 3) === 0)
+		{
+			return substr($trimmed, -4) === '</t>';
+		}
+
+		return false;
 	}
 
 	/**
@@ -169,14 +188,19 @@ class converter
 		}
 
 		$dom = new \DOMDocument();
-		// Prevent loading external entities and parse safely
-		libxml_use_internal_errors(true);
-
-		// Wrap in a div to ensure a single root element and parse UTF-8 correctly
-		$html = '<div>' . $html . '</div>';
-		$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
-
-		libxml_clear_errors();
+		// Prevent loading external entities and parse safely while restoring libxml error state
+		$prev_errors = libxml_use_internal_errors(true);
+		try
+		{
+			// Wrap in a div to ensure a single root element and parse UTF-8 correctly
+			$html = '<div>' . $html . '</div>';
+			$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+		}
+		finally
+		{
+			libxml_clear_errors();
+			libxml_use_internal_errors($prev_errors);
+		}
 
 		$bbcode = $this->htmlNodeToBBCode($dom->documentElement);
 
@@ -195,13 +219,19 @@ class converter
 	protected function xmlToHtml($xml)
 	{
 		$dom = new \DOMDocument();
-		libxml_use_internal_errors(true);
-		if (!$dom->loadXML($xml, LIBXML_NONET))
+		$prev_errors = libxml_use_internal_errors(true);
+		try
+		{
+			if (!$dom->loadXML($xml, LIBXML_NONET))
+			{
+				return '';
+			}
+		}
+		finally
 		{
 			libxml_clear_errors();
-			return '';
+			libxml_use_internal_errors($prev_errors);
 		}
-		libxml_clear_errors();
 
 		$html_dom = new \DOMDocument();
 		$root = $html_dom->createElement('div');
@@ -676,10 +706,10 @@ class converter
 							while ($temp_el->childNodes->length > 0)
 							{
 								$block = $temp_el->firstChild;
-								if ($block->nodeType === XML_ELEMENT_NODE)
+								if ($block instanceof \DOMElement)
 								{
-									$style = $block->getAttribute('style');
-									$block->setAttribute('style', rtrim($style, '; ') . '; text-align: ' . $align . ';');
+									$style = rtrim($block->getAttribute('style'), '; ');
+									$block->setAttribute('style', ($style !== '' ? $style . '; ' : '') . 'text-align: ' . $align . ';');
 								}
 								$parent->appendChild($block);
 							}
@@ -1128,7 +1158,16 @@ class converter
 
 						$inner_source = $content_container ?: $child;
 						$inner_content = $this->htmlNodeToBBCode($inner_source);
-						$bbcode .= '[' . $tag . $attr_str . ']' . $inner_content . '[/' . $tag . ']';
+						$rendered_tag = '[' . $tag . $attr_str . ']' . $inner_content . '[/' . $tag . ']';
+						if ($tag !== 'align' && in_array($tag, ['h1', 'h2', 'h3', 'h4', 'p', 'div'], true))
+						{
+							$style = $child->getAttribute('style');
+							if ($style && preg_match('/text-align:\s*([^;]+)/', $style, $matches))
+							{
+								$rendered_tag = '[align=' . trim($matches[1]) . ']' . $rendered_tag . '[/align]';
+							}
+						}
+						$bbcode .= $rendered_tag;
 					}
 					continue;
 				}

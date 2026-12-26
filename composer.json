@@ -3,7 +3,7 @@
     "type": "phpbb-extension",
     "description": "TipTap-based WYSIWYG editor for phpBB 3.3.x with native BBCode parser integration.",
     "homepage": "https://github.com/vinny/phpbb-wysiwyg",
-    "version": "1.0.0-RC1",
+    "version": "1.0.0-RC2",
     "keywords": [
         "phpbb",
         "extension",

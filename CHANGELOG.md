@@ -2,6 +2,45 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-RC2] - Unreleased
+
+### Fixed
+- Fixed `toggleSourceMode()` flipping `isSourceMode` to `true` before calling `exportInstanceToBBCode()`, which caused switching from Visual to Source mode to return the empty textarea value instead of converting the editor content to BBCode.
+- Made Playwright E2E fail fast in `.github/workflows/performance.yml` (removed `|| true` and silent skip, added bounded server readiness check, inline SQLite install config, and triggered on `1.0.0-RC*` and PRs).
+- Extracted `styles/all/template/js/src/editor-config.js` so `tests/javascript/editor-bootstrap.test.js` imports and tests the real production `parseEditorConfig()` helper.
+- Unified URL sanitization onto an allowlist (`http`, `https`, `mailto`, relative paths) across both `security-helpers.js` and `opaque_bbcode_codec.php`, rejecting `ftp:`/`blob:`/`data:`/`vbscript:`/`javascript:` and filtering unsafe `srcset` entries.
+- Tracked BBCode IDs created by `migrations/v100_install_data.php` in `wysiwyg_installed_bbcodes` so `revert_bbcodes()` only removes rows created by the extension and never deletes pre-existing BBCodes.
+- Changed `converter::toHtml($bbcode, $is_trusted_xml = false)` to treat input as untrusted by default, requiring explicit `true` for server-side s9e XML.
+- Fixed shifted constructor arguments in `tests/performance/benchmark.php` and benchmarked the full default untrusted BBCode -> HTML path alongside HTML -> BBCode.
+- Updated `composer.json` version to `1.0.0-RC2`.
+- Added `@playwright/test` to `devDependencies`, phpBB login support in `tests/e2e/editor.spec.js`, and unconditional source-mode toggle assertions.
+
+### Added
+- Expanded Playwright E2E (`tests/e2e/editor.spec.js`) to cover content preservation across mode toggles, real topic creation/submission, editing existing posts, UCP signature/PM editors, and AJAX conversion failure resilience.
+- Expanded functional tests (`tests/functional/wysiwyg_test.php`) with edit round-trip rendering and DB verification of `wysiwyg_installed_bbcodes` tracking.
+- Added CI check in `.github/workflows/qa.yml` verifying the compiled `styles/all/template/js/tiptap-simple.js` bundle matches source.
+- Added Chromium Playwright E2E job to `.github/workflows/performance.yml`.
+- Added stateful install/rollback/reinstall migration test, expanded security tests (`blob:`, `ftp:`, `poster`, `srcset`), `tests/javascript/editor-bootstrap.test.js`, and a real phpBB posting round-trip functional test.
+- Added Playwright E2E configuration and starter specs (`playwright.config.js`, `tests/e2e/editor.spec.js`) targeting Chromium, Firefox, and WebKit.
+- Added CLI performance benchmark (`tests/performance/benchmark.php`) for `1 KB` to `512 KB` payloads and scheduled `.github/workflows/performance.yml`.
+- Added dedicated security test suite (`tests/security/security_test.php`) covering XSS tags, event handlers, obfuscated URI schemes, CSS attacks, XXE rejection, and tampered opaque envelopes.
+- Added phpBB functional tests (`tests/functional/wysiwyg_test.php`) for posting, Quick Reply, UCP preferences, signature, PM compose, and ACP settings, and enabled `RUN_FUNCTIONAL_TESTS: '1'` in `.github/workflows/tests.yml`.
+- Added Golden Master BBCode round-trip fixtures under `tests/fixtures/bbcode/` (`formatting.json`, `blocks.json`, `regressions.json`) and `tests/text_formatter/roundtrip_test.php`.
+- Added Vitest + jsdom test suite (`vitest.config.js`, `tests/javascript/security-helpers.test.js`), extracted `styles/all/template/js/src/security-helpers.js`, and added a `vitest` job to `.github/workflows/qa.yml`.
+- Added unit tests for `text_formatter/preview_renderer.php` covering cache hits, factory fallback, missing cache files, and unavailable dependencies.
+- Added `phpstan.neon`, `.github/workflows/qa.yml` (PHPStan + `npm audit`), and QA status badge in `README.md`.
+
+### Security
+- Hardened `converter::isS9eXml()` to require matching `<r>...</r>` or `<t>...</t>` root tags and reject `<!DOCTYPE` / `<!ENTITY` declarations.
+- Restored previous `libxml_use_internal_errors()` state inside `try`/`finally` blocks in `converter::toBBCode()` and `converter::xmlToHtml()`.
+- Made CSRF check in `wysiwyg_controller::validate_request()` fail closed when `check_link_hash()` is unavailable and caught unexpected exceptions in `bbcode_to_html()`.
+
+### Changed
+- Expanded `converter_test.php` and `wysiwyg_controller_test.php` for XML validation, `libxml` state restoration, CSRF rejection, payload limits, untrusted XML flag, and exception masking.
+- Moved editor UI translation strings from `language/en/common.php` into `language/en/editor.php` (keeping the `WYSIWYG_` prefix) and removed unused translation keys.
+- Replaced `main_listener::get_wysiwyg_lang_json()` with a trimmed `data-lang` map built in `styles/all/template/wysiwyg_bootstrap.html` containing only the 72 keys used by the JavaScript editor.
+- Loaded `editor.php` on demand before BBCode-to-HTML conversion in `main_listener` and in `wysiwyg_controller::validate_request()`.
+
 ## [1.0.0-RC1] - 2026-12-25
 
 ### Fixed

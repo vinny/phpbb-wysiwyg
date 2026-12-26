@@ -7,7 +7,24 @@
 *
 */
 
-namespace vinny\wysiwyg\tests\controller;
+namespace {
+	if (!function_exists('generate_link_hash'))
+	{
+		function generate_link_hash($link_event)
+		{
+			return 'stub_hash_' . $link_event;
+		}
+	}
+	if (!function_exists('check_link_hash'))
+	{
+		function check_link_hash($token, $link_event)
+		{
+			return $token === ('stub_hash_' . $link_event);
+		}
+	}
+}
+
+namespace vinny\wysiwyg\tests\controller {
 
 class DummyRequest
 {
@@ -34,8 +51,27 @@ class DummyConverter
 {
 	public $bbcodeToReturn = '';
 	public $htmlToReturn = '';
-	public function toBBCode($html) { return $this->bbcodeToReturn; }
-	public function toHtml($bbcode) { return $this->htmlToReturn; }
+	public $lastIsTrustedXml = null;
+	public $exceptionToThrow = null;
+
+	public function toBBCode($html)
+	{
+		if ($this->exceptionToThrow !== null)
+		{
+			throw $this->exceptionToThrow;
+		}
+		return $this->bbcodeToReturn;
+	}
+
+	public function toHtml($bbcode, $is_trusted_xml = null)
+	{
+		$this->lastIsTrustedXml = $is_trusted_xml;
+		if ($this->exceptionToThrow !== null)
+		{
+			throw $this->exceptionToThrow;
+		}
+		return $this->htmlToReturn;
+	}
 }
 
 class DummyAuth
@@ -56,6 +92,13 @@ class DummyAuth
 
 class DummyLanguage
 {
+	public $loaded_langs = [];
+
+	public function add_lang($lang_set, $ext = '')
+	{
+		$this->loaded_langs[] = [$ext, $lang_set];
+	}
+
 	public function lang($key)
 	{
 		return $key;
@@ -197,5 +240,47 @@ class wysiwyg_controller_test extends \phpbb_test_case
 		$this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $response);
 		$this->assertEquals(200, $response->getStatusCode());
 		$this->assertEquals(['html' => '<p>test</p>'], json_decode($response->getContent(), true));
+		$this->assertFalse($this->converter->lastIsTrustedXml);
 	}
+
+	public function test_invalid_csrf_hash_rejected()
+	{
+		$this->request->vars['hash'] = 'invalid_token';
+		$this->request->vars['html'] = '<p>test</p>';
+		$this->assertEquals(403, $this->controller->html_to_bbcode()->getStatusCode());
+		$this->assertEquals(403, $this->controller->bbcode_to_html()->getStatusCode());
+	}
+
+	public function test_bbcode_to_html_payload_too_large()
+	{
+		$this->request->vars['bbcode'] = str_repeat('b', \vinny\wysiwyg\controller\wysiwyg_controller::MAX_PAYLOAD_BYTES + 1);
+		$this->assertEquals(413, $this->controller->bbcode_to_html()->getStatusCode());
+	}
+
+	public function test_endpoints_hide_internal_exception_details()
+	{
+		$this->converter->exceptionToThrow = new \RuntimeException('Sensitive DB detail');
+
+		$this->request->vars['html'] = '<p>test</p>';
+		$resHtml = $this->controller->html_to_bbcode();
+		$this->assertEquals(400, $resHtml->getStatusCode());
+		$this->assertEquals(['error' => 'WYSIWYG_EXPORT_ERROR'], json_decode($resHtml->getContent(), true));
+
+		$this->request->vars['bbcode'] = '[b]test[/b]';
+		$resBbcode = $this->controller->bbcode_to_html();
+		$this->assertEquals(400, $resBbcode->getStatusCode());
+		$this->assertEquals(['error' => 'WYSIWYG_EXPORT_ERROR'], json_decode($resBbcode->getContent(), true));
+	}
+
+	public function test_bbcode_to_html_non_ajax_and_no_permission()
+	{
+		$this->request->ajax = false;
+		$this->assertEquals(400, $this->controller->bbcode_to_html()->getStatusCode());
+
+		$this->request->ajax = true;
+		$this->auth->aclf_global = [];
+		$this->auth->acl = [];
+		$this->assertEquals(403, $this->controller->bbcode_to_html()->getStatusCode());
+	}
+}
 }
