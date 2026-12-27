@@ -35,6 +35,20 @@ If toggling is allowed, users can select their preferred interface in **UCP** ->
 - Standard BBCode editor
 - WYSIWYG editor
 
+## BBCodes
+
+When enabled, the extension installs the following BBCodes (hidden from the native posting buttons so the visual toolbar stays clean):
+
+- `[align=left|center|right|justify]`
+- `[s]`
+- `[h1]`, `[h2]`, `[h3]`, `[h4]`
+- `[highlight]`
+- `[sub]`, `[sup]`
+- `[hr]`
+- `[table]`, `[tr]`, `[td]`
+
+If any of these BBCodes already exists on your board before installation, it will **not** be overwritten or reinstalled. The extension tracks the exact IDs of the BBCodes it creates, so disabling the extension or deleting its data only removes those rows and never deletes pre-existing or manually added BBCodes.
+
 ## Development
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for instructions on building from the repository, running local tests, and the GitHub Actions workflows.
