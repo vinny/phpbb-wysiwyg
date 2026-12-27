@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-RC3] - Unreleased
+
+### Changed
+- Excluded `README.md`, `CHANGELOG.md`, and `styles/all/template/js/src/` from the release zip in `.github/workflows/release.yml`.
+- Moved development, build, testing, and CI workflow instructions out of `README.md` into `DEVELOPMENT.md`.
+
 ## [1.0.0-RC2] - Unreleased
 
 ### Fixed
