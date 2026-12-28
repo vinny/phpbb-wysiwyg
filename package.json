@@ -18,7 +18,7 @@
     "jsdom": "^31.3.0",
     "stylelint": "^17.14.1",
     "stylelint-config-standard": "^40.0.0",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "js-yaml": "^4.3.2"
