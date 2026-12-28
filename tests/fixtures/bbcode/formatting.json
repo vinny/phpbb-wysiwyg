@@ -41,5 +41,11 @@
 		"xml": "<r><IMG src=\"https://example.com/pic.png\">https://example.com/pic.png</IMG></r>",
 		"expected_html_contains": ["<img", "src=\"https://example.com/pic.png\""],
 		"expected_bbcode": "[img]https://example.com/pic.png[/img]"
+	},
+	{
+		"name": "image_aligned_center",
+		"xml": "<r><ALIGN align=\"center\"><IMG src=\"https://example.com/pic.png\">https://example.com/pic.png</IMG></ALIGN></r>",
+		"expected_html_contains": ["<img", "src=\"https://example.com/pic.png\"", "text-align: center;"],
+		"expected_bbcode": "[align=center][img]https://example.com/pic.png[/img][/align]"
 	}
 ]

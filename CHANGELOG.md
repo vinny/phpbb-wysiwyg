@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [1.0.0-RC3] - Unreleased
 
+### Fixed
+- Enabled image alignment (`[align=left|center|right|justify][img]...[/img][/align]`): added `'image'` to TipTap `TextAlign` types, added CSS block alignment rules in `wysiwyg.css` (excluding `.smiley` and `.emoji`), preserved `text-align` on `<img>` export in `converter.php`, and added a Golden Master round-trip fixture (closes #9).
+
 ### Changed
 - Expanded Playwright E2E (`tests/e2e/editor.spec.js`) with smiley/emoji + Preview, inline attachment upload, Quick Reply, and ACP contact editor tests, and added `mobile-chrome` and `mobile-safari` projects to the `performance.yml` matrix alongside `chromium` and `webkit`.
 - Updated `vitest` from `3.2.7` to `4.1.12` to resolve Dependabot advisories in `@vitest/mocker`, `vitest`, and transitive `tinypool` (0 vulnerabilities).

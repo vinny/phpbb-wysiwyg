@@ -309,6 +309,23 @@ table[data-bbcode="table"] tr:nth-child(even) {
 	height: auto;
 }
 
+.wysiwyg-content-area .ProseMirror img[style*="text-align: center"]:not(.smiley, .emoji) {
+	display: block;
+	margin-inline: auto;
+}
+
+.wysiwyg-content-area .ProseMirror img[style*="text-align: right"]:not(.smiley, .emoji) {
+	display: block;
+	margin-left: auto;
+	margin-right: 0;
+}
+
+.wysiwyg-content-area .ProseMirror img[style*="text-align: left"]:not(.smiley, .emoji) {
+	display: block;
+	margin-left: 0;
+	margin-right: auto;
+}
+
 .wysiwyg-content-area .ProseMirror img.smiley {
 	vertical-align: middle;
 	display: inline-block;
