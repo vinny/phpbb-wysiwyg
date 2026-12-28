@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [1.0.0-RC3] - Unreleased
 
 ### Changed
+- Updated all `@tiptap/*` packages from `3.31.0` to `3.35.3` and rebuilt `styles/all/template/js/tiptap-simple.js`.
 - Excluded `README.md`, `CHANGELOG.md`, and `styles/all/template/js/src/` from the release zip in `.github/workflows/release.yml`.
 - Moved development, build, testing, and CI workflow instructions out of `README.md` into `DEVELOPMENT.md`.
 
