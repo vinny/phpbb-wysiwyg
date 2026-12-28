@@ -93,9 +93,12 @@ test.describe.serial('WYSIWYG editor E2E', () => {
 
 		await expect(page.locator('#preview')).toBeVisible();
 		await expect(page.locator('#preview')).toContainText('Hi');
-		await expect(page.locator('#preview')).toContainText('😀');
+		// phpBB's s9e Emoji plugin renders Unicode emoji as <img class="emoji" alt="😀">
+		const previewHtml = await page.locator('#preview').innerHTML();
+		expect(previewHtml).toContain('😀');
 		await expect(page.locator('.ProseMirror')).toContainText('Hi');
-		await expect(page.locator('.ProseMirror')).toContainText('😀');
+		const editorHtml = await page.locator('.ProseMirror').innerHTML();
+		expect(editorHtml).toContain('😀');
 	});
 
 	test('uploads an attachment and places it inline in the editor', async () => {
