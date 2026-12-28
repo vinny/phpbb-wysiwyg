@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.0.0-RC3] - Unreleased
+## [1.0.0-RC3] - 2026-12-28
 
 ### Fixed
 - Enabled image alignment (`[align=left|center|right|justify][img]...[/img][/align]`): added `'image'` to TipTap `TextAlign` types, added CSS block alignment rules in `wysiwyg.css` (excluding `.smiley` and `.emoji`), preserved `text-align` on `<img>` export in `converter.php`, and added a Golden Master round-trip fixture (closes #9).
