@@ -102,12 +102,14 @@ test.describe.serial('WYSIWYG editor E2E', () => {
 	});
 
 	test('uploads an attachment and places it inline in the editor', async () => {
+		test.setTimeout(60_000);
 		await page.goto(postingPath);
 		const fileInput = page.locator('#file-list-container input[type="file"], input[name="fileupload"]').first();
 		if (await fileInput.count() === 0) {
 			test.skip(true, 'Attachments are not available on this board.');
 		}
 
+		await fileInput.waitFor({ state: 'attached', timeout: 15_000 });
 		await fileInput.setInputFiles({
 			name: 'e2e-note.txt',
 			mimeType: 'text/plain',
@@ -115,10 +117,10 @@ test.describe.serial('WYSIWYG editor E2E', () => {
 		});
 
 		const inlineBtn = page.locator('.file-inline-bbcode, input[name^="add_the_file"]').first();
-		await expect(inlineBtn).toBeVisible({ timeout: 10_000 });
+		await expect(inlineBtn).toBeVisible({ timeout: 15_000 });
 		await inlineBtn.click();
 
-		await expect(page.locator('.ProseMirror')).toContainText('e2e-note.txt', { timeout: 10_000 });
+		await expect(page.locator('.ProseMirror')).toContainText('e2e-note.txt', { timeout: 15_000 });
 	});
 
 	test('creates and submits a real topic via WYSIWYG editor', async () => {

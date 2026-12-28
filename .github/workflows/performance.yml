@@ -187,6 +187,24 @@ jobs:
               body += `| Passed | Failed | Flaky | Skipped | Duration |\n`;
               body += `| ---: | ---: | ---: | ---: | ---: |\n`;
               body += `| ${passed} | ${failed} | ${flaky} | ${skipped} | ${seconds}s |\n`;
+
+              const notes = [];
+              const collect = (suites) => {
+                for (const suite of suites || []) {
+                  for (const spec of suite.specs || []) {
+                    const last = (spec.tests || [])[0];
+                    if (!last) continue;
+                    if (last.status === 'skipped' || last.status === 'flaky' || last.status === 'unexpected') {
+                      notes.push(`- **${last.status}**: \`${spec.title}\``);
+                    }
+                  }
+                  collect(suite.suites);
+                }
+              };
+              collect(report.suites);
+              if (notes.length > 0) {
+                body += `\n${notes.join('\n')}\n`;
+              }
             }
 
             const { data: comments } = await github.rest.issues.listComments({
