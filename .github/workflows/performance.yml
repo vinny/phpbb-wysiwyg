@@ -33,8 +33,20 @@ jobs:
         run: php tests/performance/benchmark.php
 
   e2e:
-    name: Playwright E2E (Chromium)
+    name: Playwright E2E (${{ matrix.project }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            browser: chromium
+          - project: webkit
+            browser: webkit
+          - project: mobile-chrome
+            browser: chromium
+          - project: mobile-safari
+            browser: webkit
     steps:
       - name: Checkout extension
         uses: actions/checkout@v4
@@ -61,7 +73,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: ext/package-lock.json
 
-      - name: Install phpBB with SQLite and enable extension
+      - name: Install phpBB with SQLite, enable extension and Quick Reply
         run: |
           mkdir -p phpbb3/phpBB/ext/vinny
           cp -r ext phpbb3/phpBB/ext/vinny/wysiwyg
@@ -103,13 +115,19 @@ jobs:
             extensions: []
           EOF
           php install/phpbbcli.php install /tmp/phpbb-install.yml
+          php -r "
+            \$db = new SQLite3('/tmp/phpbb-e2e.sqlite3');
+            \$db->exec(\"UPDATE phpbb_config SET config_value = '1' WHERE config_name = 'allow_quick_reply'\");
+            \$db->exec('UPDATE phpbb_forums SET forum_flags = forum_flags | 64 WHERE forum_id = 2');
+          "
+          php bin/phpbbcli.php cache:purge
           rm -rf install
 
-      - name: Install JS deps and Playwright Chromium
+      - name: Install JS deps and Playwright browser
         working-directory: ext
         run: |
           npm ci --ignore-scripts
-          ./node_modules/.bin/playwright install --with-deps chromium
+          ./node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
 
       - name: Start phpBB built-in server and run E2E
         working-directory: ext
@@ -137,4 +155,4 @@ jobs:
             exit 1
           fi
 
-          npm run test:e2e -- --project=chromium
+          npm run test:e2e -- --project=${{ matrix.project }}
