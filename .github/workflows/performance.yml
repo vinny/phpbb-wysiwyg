@@ -33,8 +33,23 @@ jobs:
         run: php tests/performance/benchmark.php
 
   e2e:
-    name: Playwright E2E (Chromium)
+    name: Playwright E2E (${{ matrix.project }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            browser: chromium
+          - project: webkit
+            browser: webkit
+          - project: mobile-chrome
+            browser: chromium
+          - project: mobile-safari
+            browser: webkit
     steps:
       - name: Checkout extension
         uses: actions/checkout@v4
@@ -61,7 +76,7 @@ jobs:
           cache: 'npm'
           cache-dependency-path: ext/package-lock.json
 
-      - name: Install phpBB with SQLite and enable extension
+      - name: Install phpBB with SQLite, enable extension and Quick Reply
         run: |
           mkdir -p phpbb3/phpBB/ext/vinny
           cp -r ext phpbb3/phpBB/ext/vinny/wysiwyg
@@ -103,20 +118,28 @@ jobs:
             extensions: []
           EOF
           php install/phpbbcli.php install /tmp/phpbb-install.yml
+          php -r "
+            \$db = new SQLite3('/tmp/phpbb-e2e.sqlite3');
+            \$db->exec(\"UPDATE phpbb_config SET config_value = '1' WHERE config_name = 'allow_quick_reply'\");
+            \$db->exec('UPDATE phpbb_forums SET forum_flags = forum_flags | 64 WHERE forum_id = 2');
+          "
+          php bin/phpbbcli.php cache:purge
           rm -rf install
 
-      - name: Install JS deps and Playwright Chromium
+      - name: Install JS deps and Playwright browser
         working-directory: ext
         run: |
           npm ci --ignore-scripts
-          ./node_modules/.bin/playwright install --with-deps chromium
+          ./node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
 
       - name: Start phpBB built-in server and run E2E
+        id: e2e-run
         working-directory: ext
         env:
           PHPBB_BASE_URL: http://127.0.0.1:8000
           PHPBB_USERNAME: admin
           PHPBB_PASSWORD: adminadmin
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-report.json
         run: |
           php -S 127.0.0.1:8000 -t ../phpbb3/phpBB > /tmp/phpbb-server.log 2>&1 &
           SERVER_PID=$!
@@ -137,4 +160,71 @@ jobs:
             exit 1
           fi
 
-          npm run test:e2e -- --project=chromium
+          npm run test:e2e -- --project=${{ matrix.project }} --reporter=github,json
+
+      - name: Post Playwright summary comment on PR
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const project = '${{ matrix.project }}';
+            const reportPath = 'ext/playwright-report.json';
+            const marker = `<!-- playwright-e2e-${project} -->`;
+            let body = `${marker}\n### Playwright E2E (\`${project}\`)\n\n`;
+
+            if (!fs.existsSync(reportPath)) {
+              body += 'Report file not generated.';
+            } else {
+              const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+              const stats = report.stats || {};
+              const passed = stats.expected || 0;
+              const failed = stats.unexpected || 0;
+              const flaky = stats.flaky || 0;
+              const skipped = stats.skipped || 0;
+              const seconds = ((stats.duration || 0) / 1000).toFixed(1);
+
+              body += `| Passed | Failed | Flaky | Skipped | Duration |\n`;
+              body += `| ---: | ---: | ---: | ---: | ---: |\n`;
+              body += `| ${passed} | ${failed} | ${flaky} | ${skipped} | ${seconds}s |\n`;
+
+              const notes = [];
+              const collect = (suites) => {
+                for (const suite of suites || []) {
+                  for (const spec of suite.specs || []) {
+                    const last = (spec.tests || [])[0];
+                    if (!last) continue;
+                    if (last.status === 'skipped' || last.status === 'flaky' || last.status === 'unexpected') {
+                      notes.push(`- **${last.status}**: \`${spec.title}\``);
+                    }
+                  }
+                  collect(suite.suites);
+                }
+              };
+              collect(report.suites);
+              if (notes.length > 0) {
+                body += `\n${notes.join('\n')}\n`;
+              }
+            }
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

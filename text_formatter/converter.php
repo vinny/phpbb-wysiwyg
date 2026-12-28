@@ -1324,7 +1324,13 @@ class converter
 						}
 						else
 						{
-							$bbcode .= '[img]' . $child->getAttribute('src') . '[/img]';
+							$img_bbcode = '[img]' . $child->getAttribute('src') . '[/img]';
+							$style = $child->getAttribute('style');
+							if ($style && preg_match('/text-align:\s*([^;]+)/', $style, $matches))
+							{
+								$img_bbcode = '[align=' . trim($matches[1]) . ']' . $img_bbcode . '[/align]';
+							}
+							$bbcode .= $img_bbcode;
 						}
 						break;
 

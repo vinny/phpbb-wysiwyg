@@ -74,6 +74,55 @@ test.describe.serial('WYSIWYG editor E2E', () => {
 		await expect(editor).toContainText('Roundtrip Toggle Text');
 	});
 
+	test('inserts smiley and unicode emoji and survives preview', async () => {
+		await page.goto(postingPath);
+		await page.locator('#subject').fill('Smiley Emoji Preview Test');
+
+		const editor = page.locator('.ProseMirror');
+		await editor.click();
+		await page.keyboard.type('Hi 😀 ');
+
+		const smileyLink = page.locator('#smiley-box a').first();
+		if (await smileyLink.isVisible()) {
+			await smileyLink.click();
+		}
+
+		await page.waitForTimeout(1100);
+		await page.locator('input[name="preview"]').click();
+		await page.waitForLoadState('load');
+
+		await expect(page.locator('#preview')).toBeVisible();
+		await expect(page.locator('#preview')).toContainText('Hi');
+		// phpBB's s9e Emoji plugin renders Unicode emoji as <img class="emoji" alt="😀">
+		const previewHtml = await page.locator('#preview').innerHTML();
+		expect(previewHtml).toContain('😀');
+		await expect(page.locator('.ProseMirror')).toContainText('Hi');
+		const editorHtml = await page.locator('.ProseMirror').innerHTML();
+		expect(editorHtml).toContain('😀');
+	});
+
+	test('uploads an attachment and places it inline in the editor', async () => {
+		test.setTimeout(60_000);
+		await page.goto(postingPath);
+		const fileInput = page.locator('#file-list-container input[type="file"], input[name="fileupload"]').first();
+		if (await fileInput.count() === 0) {
+			test.skip(true, 'Attachments are not available on this board.');
+		}
+
+		await fileInput.waitFor({ state: 'attached', timeout: 15_000 });
+		await fileInput.setInputFiles({
+			name: 'e2e-note.txt',
+			mimeType: 'text/plain',
+			buffer: Buffer.from('Attachment content from Playwright'),
+		});
+
+		const inlineBtn = page.locator('.file-inline-bbcode, input[name^="add_the_file"]').first();
+		await expect(inlineBtn).toBeVisible({ timeout: 15_000 });
+		await inlineBtn.click();
+
+		await expect(page.locator('.ProseMirror')).toContainText('e2e-note.txt', { timeout: 15_000 });
+	});
+
 	test('creates and submits a real topic via WYSIWYG editor', async () => {
 		await page.goto(postingPath);
 		await page.locator('#subject').fill('Playwright E2E Topic');
@@ -95,8 +144,19 @@ test.describe.serial('WYSIWYG editor E2E', () => {
 		await expect(page.locator('.content').first()).toContainText('Submitted from Playwright E2E', { timeout: 15_000 });
 	});
 
+	test('loads Quick Reply editor on topic view when enabled', async () => {
+		const target = createdTopicUrl || '/viewtopic.php?t=1';
+		await page.goto(target);
+		const qrForm = page.locator('#qr_postform');
+		if (await qrForm.count() === 0) {
+			test.skip(true, 'Quick Reply is disabled on this forum.');
+		}
+		await expect(qrForm.locator('.ProseMirror')).toBeVisible();
+	});
+
 	test('loads existing post content when editing', async () => {
 		test.skip(!createdTopicUrl, 'Requires topic created in previous test.');
+		await page.goto(createdTopicUrl);
 		const editLink = page.locator('a[href*="posting.php"][href*="mode=edit"]').first();
 		await expect(editLink).toBeVisible();
 		await editLink.click();
@@ -112,6 +172,33 @@ test.describe.serial('WYSIWYG editor E2E', () => {
 
 		await page.goto('/ucp.php?i=pm&mode=compose');
 		await expect(page.locator('.ProseMirror')).toBeVisible();
+	});
+
+	test('loads WYSIWYG editor in ACP contact settings', async () => {
+		if (!username || !password) {
+			test.skip(true, 'ACP login requires credentials.');
+		}
+		await page.goto('/');
+		const acpLink = page.locator('a[href*="adm/index.php"]').first();
+		if (await acpLink.count() === 0) {
+			test.skip(true, 'User does not have ACP access.');
+		}
+		await acpLink.click();
+		await page.waitForLoadState('load');
+
+		// Re-authenticate into ACP if prompted
+		const acpPassword = page.locator('#login input[type="password"]').first();
+		if (await acpPassword.isVisible()) {
+			await acpPassword.fill(password);
+			await page.waitForTimeout(1100);
+			await page.locator('#login input[name="login"]').click();
+			await page.waitForLoadState('load');
+		}
+
+		const currentUrl = new URL(page.url());
+		const sid = currentUrl.searchParams.get('sid') || '';
+		await page.goto(`/adm/index.php?i=acp_contact&mode=contact${sid ? `&sid=${encodeURIComponent(sid)}` : ''}`);
+		await expect(page.locator('.ProseMirror')).toBeVisible({ timeout: 10_000 });
 	});
 
 	test('preserves editor content when AJAX conversion fails', async () => {

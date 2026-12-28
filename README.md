@@ -35,25 +35,30 @@ If toggling is allowed, users can select their preferred interface in **UCP** ->
 - Standard BBCode editor
 - WYSIWYG editor
 
+## BBCodes
+
+When enabled, the extension installs the following BBCodes (hidden from the native posting buttons so the visual toolbar stays clean):
+
+- `[align=left|center|right|justify]`
+- `[s]`
+- `[h1]`, `[h2]`, `[h3]`, `[h4]`
+- `[highlight]`
+- `[sub]`, `[sup]`
+- `[hr]`
+- `[table]`, `[tr]`, `[td]`
+
+If any of these BBCodes already exists on your board before installation, it will **not** be overwritten or reinstalled. The extension tracks the exact IDs of the BBCodes it creates, so disabling the extension or deleting its data only removes those rows and never deletes pre-existing or manually added BBCodes.
+
 ## Development
 
-The TipTap editor and its dependencies are compiled into `styles/all/template/js/tiptap-simple.js`. 
-
-To modify the editor source code:
-1. Edit the files under `styles/all/template/js/src/`.
-2. Install the build tools:
-   ```bash
-   npm install
-   ```
-3. Rebuild the distribution bundle:
-   ```bash
-   npm run build
-   ```
+See [DEVELOPMENT.md](DEVELOPMENT.md) for instructions on building from the repository, running local tests, and the GitHub Actions workflows.
 
 ## Support
 
-If you find this extension useful, you can support its development on [Ko-fi](https://ko-fi.com/vinny1).
+If you find this extension useful, you can support its development on Ko-fi:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J51IS0BE)
 
 ## License
 
-[![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg)](license.txt)
+[![License](https://img.shields.io/badge/License-GPL%20v2-green.svg)](license.txt)

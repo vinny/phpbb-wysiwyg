@@ -2132,7 +2132,7 @@ document.addEventListener('DOMContentLoaded', () => {
 					limit: null,
 				}),
 				TextAlign.configure({
-					types: ['heading', 'paragraph'],
+					types: ['heading', 'paragraph', 'image'],
 					alignments: ['left', 'center', 'right', 'justify'],
 				}),
 				Superscript,

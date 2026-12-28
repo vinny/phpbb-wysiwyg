@@ -21,15 +21,16 @@ class wysiwyg_test extends \phpbb_functional_test_case
 
 	protected function setUp(): void
 	{
-		parent::setUp();
-
 		// Avoid phpBB core acp_main.php division-by-zero warning on fast PostgreSQL runners
+		// (must run BEFORE parent::setUp() calls install_ext / opens acp_main.php)
 		$db = $this->get_db();
 		$sql = 'UPDATE ' . CONFIG_TABLE . "
 			SET config_value = '" . (time() - 86400) . "'
 			WHERE config_name = 'board_startdate'";
 		$db->sql_query($sql);
 		$this->purge_cache();
+
+		parent::setUp();
 	}
 
 	public function test_posting_page_loads_wysiwyg_bootstrap()

@@ -60,7 +60,10 @@ jobs:
             fi
           done
 
-          for file in composer.json license.txt README.md CHANGELOG.md; do
+          # Strip JS source files (only the compiled bundle is needed at runtime)
+          rm -rf "${STAGE_DIR}/styles/all/template/js/src"
+
+          for file in composer.json license.txt; do
             if [ -f "$file" ]; then
               cp "$file" "$STAGE_DIR/"
             fi
